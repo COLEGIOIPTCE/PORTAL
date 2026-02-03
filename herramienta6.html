@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cornell Notes - IPTCE Edition</title>
+    <!-- Librería PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* --- Paleta "True Black" IPTCE (Web) --- */
+            --bg-deep: #000000; 
+            --bg-gradient: radial-gradient(circle at 50% 0%, #111827 0%, #000000 80%);
+            --sheet-bg: #0a0a0a; 
+            --sheet-border: #1f2937; 
+            --sheet-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+            --accent-primary: #38bdf8; 
+            --accent-glow: rgba(56, 189, 248, 0.1);
+            --text-main: #ffffff; 
+            --text-secondary: #9ca3af; 
+            --text-muted: #4b5563; 
+            --glass-bg: rgba(10, 10, 10, 0.85); 
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --sheet-width: 216mm; 
+            --sheet-min-height: 279mm;
+        }
+
+        .light-mode {
+            --bg-deep: #f3f4f6;
+            --bg-gradient: linear-gradient(180deg, #e5e7eb 0%, #ffffff 100%);
+            --sheet-bg: #ffffff;
+            --sheet-border: #d1d5db;
+            --sheet-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            --accent-primary: #0284c7; 
+            --text-main: #111827;
+            --text-secondary: #4b5563;
+            --text-muted: #9ca3af;
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --glass-border: rgba(0, 0, 0, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-deep);
+            background-image: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- UI Elements --- */
+        .back-btn {
+            position: fixed;
+            top: 30px; left: 30px;
+            width: 48px; height: 48px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--glass-border);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+            z-index: 100; cursor: pointer; text-decoration: none;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+        }
+        .back-btn:hover { background: var(--accent-primary); color: #000; border-color: transparent; }
+
+        .app-header { text-align: center; margin-bottom: 30px; width: 100%; max-width: var(--sheet-width); }
+        .brand-badge {
+            display: inline-block; padding: 4px 12px;
+            background: rgba(56, 189, 248, 0.05);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            border-radius: 20px; color: var(--accent-primary);
+            font-size: 0.75rem; font-weight: 700; letter-spacing: 1px;
+            margin-bottom: 15px; text-transform: uppercase;
+        }
+        .app-title {
+            font-size: 2.5rem; font-weight: 800;
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent; margin-bottom: 5px;
+        }
+        .light-mode .app-title {
+            background: linear-gradient(to right, #111827, #374151);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .toolbar {
+            display: flex; justify-content: space-between; align-items: center;
+            width: 100%; max-width: var(--sheet-width);
+            background: var(--glass-bg); backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border); padding: 10px 15px;
+            border-radius: 16px; margin-bottom: 30px;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+            position: sticky; top: 20px; z-index: 50;
+        }
+
+        .btn {
+            padding: 8px 16px; border-radius: 8px; border: 1px solid transparent;
+            font-size: 0.85rem; font-weight: 600; cursor: pointer;
+            transition: all 0.2s; display: flex; align-items: center; gap: 8px;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-primary { background: var(--accent-primary); color: #000; box-shadow: 0 0 15px rgba(56, 189, 248, 0.2); }
+        .btn-primary:hover { background: #7dd3fc; transform: translateY(-1px); }
+        .btn-ghost { background: transparent; color: var(--text-secondary); }
+        .btn-ghost:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-main); }
+
+        /* --- Hoja Digital --- */
+        .cornell-sheet {
+            width: 100%; max-width: var(--sheet-width); min-height: var(--sheet-min-height);
+            background: var(--sheet-bg); border: 1px solid var(--sheet-border);
+            border-radius: 4px; box-shadow: var(--sheet-shadow);
+            display: flex; flex-direction: column; position: relative;
+            overflow: hidden; margin-bottom: 50px;
+        }
+        .cornell-sheet::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+            background: var(--accent-primary); opacity: 0.8;
+        }
+
+        .sheet-header { padding: 40px 50px 20px 50px; border-bottom: 1px solid var(--glass-border); }
+        .input-title {
+            width: 100%; background: transparent; border: none;
+            font-size: 2rem; font-weight: 700; color: var(--text-main);
+            margin-bottom: 20px; padding-bottom: 5px;
+            border-bottom: 1px dashed var(--text-muted);
+        }
+        .input-title:focus { outline: none; border-bottom-style: solid; border-color: var(--accent-primary); }
+
+        .meta-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 20px; }
+        .meta-field {
+            background: transparent; border: none; border-bottom: 1px solid var(--glass-border);
+            color: var(--text-secondary); font-size: 0.95rem; padding: 8px 0; transition: 0.3s;
+        }
+        .meta-field:focus { outline: none; border-bottom-color: var(--accent-primary); color: var(--text-main); }
+        .meta-field::placeholder { color: var(--text-muted); opacity: 0.5; }
+
+        .sheet-body { display: flex; flex: 1; }
+        .col-left {
+            width: 30%; border-right: 1px solid var(--glass-border);
+            padding: 30px 20px; background: rgba(255, 255, 255, 0.015);
+        }
+        .col-right { width: 70%; padding: 30px 40px; }
+        .sheet-footer {
+            min-height: 180px; border-top: 1px solid var(--glass-border);
+            padding: 30px 50px; background: rgba(255, 255, 255, 0.01);
+        }
+
+        .section-label {
+            font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 1.5px; color: var(--accent-primary);
+            margin-bottom: 15px; display: block; opacity: 0.9;
+        }
+        .smart-textarea {
+            width: 100%; height: calc(100% - 30px); background: transparent;
+            border: none; resize: none; color: var(--text-main);
+            line-height: 1.6; font-family: 'Inter', sans-serif;
+        }
+        .smart-textarea::placeholder { color: var(--text-muted); opacity: 0.4; font-style: italic; }
+        .smart-textarea:focus { outline: none; }
+        .smart-textarea::-webkit-scrollbar { width: 6px; }
+        .smart-textarea::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+
+        @media (max-width: 850px) {
+            :root { --sheet-width: 100%; --sheet-min-height: auto; }
+            .cornell-sheet { border-radius: 0; border: none; }
+            .sheet-body { flex-direction: column; }
+            .col-left { width: 100%; border-right: none; border-bottom: 1px solid var(--glass-border); min-height: 200px; }
+            .col-right { width: 100%; min-height: 400px; }
+            .meta-grid { grid-template-columns: 1fr; gap: 15px; }
+            .sheet-header { padding: 30px 20px; }
+            .sheet-footer { padding: 30px 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <a href="index.html" class="back-btn" title="Volver al menú">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+    </a>
+
+    <header class="app-header">
+        <span class="brand-badge">IPTCE HERRAMIENTAS</span>
+        <h1 class="app-title">Cornell Notes Studio</h1>
+    </header>
+
+    <div class="toolbar">
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-primary" onclick="generatePremiumPDF()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                Exportar PDF Pro
+            </button>
+            <button class="btn btn-ghost" onclick="clearAll()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                Limpiar
+            </button>
+        </div>
+        
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <button class="btn btn-ghost" onclick="toggleTheme()" title="Cambiar Tema">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2"/><path d="M12 21v2"/><path d="M4.22 4.22l1.42 1.42"/><path d="M18.36 18.36l1.42 1.42"/><path d="M1 12h2"/><path d="M21 12h2"/><path d="M4.22 19.78l1.42-1.42"/><path d="M18.36 5.64l1.42-1.42"/></svg>
+            </button>
+            <div style="height: 20px; width: 1px; background: rgba(255,255,255,0.2);"></div>
+            <button class="btn btn-ghost" onclick="adjustFontSize(-1)">A-</button>
+            <span id="fontDisplay" style="font-size: 0.8rem; color: var(--text-secondary); width: 20px; text-align: center;">14</span>
+            <button class="btn btn-ghost" onclick="adjustFontSize(1)">A+</button>
+        </div>
+    </div>
+
+    <div class="cornell-sheet" id="sheet">
+        <div class="sheet-header">
+            <input type="text" class="input-title" id="noteTitle" placeholder="Título del Tema">
+            <div class="meta-grid">
+                <input type="text" class="meta-field" id="studentName" placeholder="Nombre del Estudiante (Grande)">
+                <input type="text" class="meta-field" id="courseName" placeholder="Curso / Materia">
+                <input type="text" class="meta-field" id="courseDate" placeholder="Fecha">
+            </div>
+        </div>
+
+        <div class="sheet-body">
+            <div class="col-left">
+                <span class="section-label">Ideas Clave</span>
+                <textarea class="smart-textarea" id="cueArea" placeholder="• Conceptos&#10;• Preguntas"></textarea>
+            </div>
+            <div class="col-right">
+                <span class="section-label">Notas</span>
+                <textarea class="smart-textarea" id="notesArea" placeholder="Escribe tus apuntes aquí..."></textarea>
+            </div>
+        </div>
+
+        <div class="sheet-footer">
+            <span class="section-label">Resumen</span>
+            <textarea class="smart-textarea" style="height: 100px;" id="summaryArea" placeholder="Conclusiones..."></textarea>
+        </div>
+    </div>
+
+    <script>
+        let state = { fontSize: 14, isDarkMode: true };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            setupAutoSave();
+            const dateInput = document.getElementById('courseDate');
+            if(!dateInput.value) dateInput.value = new Date().toLocaleDateString('es-ES');
+        });
+
+        function toggleTheme() {
+            state.isDarkMode = !state.isDarkMode;
+            document.body.classList.toggle('light-mode', !state.isDarkMode);
+            saveState();
+        }
+
+        function adjustFontSize(delta) {
+            const newSize = state.fontSize + delta;
+            if (newSize >= 10 && newSize <= 22) {
+                state.fontSize = newSize;
+                updateFontUI();
+                saveState();
+            }
+        }
+
+        function updateFontUI() {
+            document.querySelectorAll('.smart-textarea').forEach(el => {
+                el.style.fontSize = `${state.fontSize}px`;
+            });
+            document.getElementById('fontDisplay').textContent = state.fontSize;
+        }
+
+        function clearAll() {
+            if(confirm('¿Borrar todo?')) {
+                document.querySelectorAll('input, textarea').forEach(i => i.value = '');
+                localStorage.removeItem('iptce_cornell_data_v2');
+            }
+        }
+
+        function saveState() {
+            const data = {
+                fields: {
+                    title: document.getElementById('noteTitle').value,
+                    student: document.getElementById('studentName').value,
+                    course: document.getElementById('courseName').value,
+                    date: document.getElementById('courseDate').value,
+                    cues: document.getElementById('cueArea').value,
+                    notes: document.getElementById('notesArea').value,
+                    summary: document.getElementById('summaryArea').value
+                },
+                config: state
+            };
+            localStorage.setItem('iptce_cornell_data_v2', JSON.stringify(data));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('iptce_cornell_data_v2');
+            if (saved) {
+                const data = JSON.parse(saved);
+                if (data.fields) {
+                    document.getElementById('noteTitle').value = data.fields.title || '';
+                    document.getElementById('studentName').value = data.fields.student || '';
+                    document.getElementById('courseName').value = data.fields.course || '';
+                    document.getElementById('courseDate').value = data.fields.date || '';
+                    document.getElementById('cueArea').value = data.fields.cues || '';
+                    document.getElementById('notesArea').value = data.fields.notes || '';
+                    document.getElementById('summaryArea').value = data.fields.summary || '';
+                }
+                if (data.config) {
+                    state = data.config;
+                    if (!state.isDarkMode) document.body.classList.add('light-mode');
+                    updateFontUI();
+                }
+            }
+        }
+
+        function setupAutoSave() {
+            document.querySelectorAll('input, textarea').forEach(el => el.addEventListener('input', saveState));
+        }
+
+        // --- MOTOR DE PDF PREMIUM IPTCE V4.0 ---
+        function generatePremiumPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
+
+            // CONFIGURACIÓN DE PÁGINA
+            const pageW = 215.9; // 8.5 inch
+            const pageH = 279.4; // 11 inch
+            const margin = 12;   
+            const contentW = pageW - (margin * 2);
+
+            // PALETA DE COLORES DE IMPRESIÓN PRO
+            const cBrandNavy = [10, 20, 35];      // Azul Oscuro
+            const cBrandBlue = [56, 189, 248];    // Celeste IPTCE
+            const cHeaderBg = [241, 245, 249];    // Gris muy claro para cabecera de secciones
+            const cBgCue = [248, 250, 252];       // Fondo columna izquierda
+            const cTextMain = [15, 23, 42];       
+            const cTextMuted = [100, 116, 139];
+            const cLines = [226, 232, 240];       // Renglones
+
+            // DATOS
+            const title = (document.getElementById('noteTitle').value || 'TEMA SIN TÍTULO').toUpperCase();
+            const student = (document.getElementById('studentName').value || 'Estudiante').toUpperCase();
+            const course = document.getElementById('courseName').value || 'Curso General';
+            const date = document.getElementById('courseDate').value;
+            const cues = document.getElementById('cueArea').value;
+            const notes = document.getElementById('notesArea').value;
+            const summary = document.getElementById('summaryArea').value;
+
+            // --- 1. CABECERA EDITORIAL ---
+            const headerH = 40;
+            
+            // Banda superior sólida
+            doc.setFillColor(...cBrandNavy);
+            doc.rect(0, 0, pageW, headerH, 'F');
+            
+            // Detalles geométricos
+            doc.setFillColor(...cBrandBlue);
+            doc.rect(0, headerH, pageW, 1.5, 'F'); // Línea divisoria
+            doc.circle(margin + 3, headerH / 2, 1.5, 'F'); // Punto decorativo
+
+            // Título Principal (Blanco)
+            doc.setTextColor(255, 255, 255);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(22);
+            doc.text(title, margin, 18);
+
+            // Estudiante (Celeste, más pequeño pero destacado)
+            doc.setTextColor(...cBrandBlue);
+            doc.setFontSize(12);
+            doc.text(student, margin, 30);
+
+            // Bloque de Metadatos (Derecha)
+            doc.setTextColor(200, 200, 200);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(10);
+            doc.text(course, pageW - margin, 18, { align: 'right' });
+            doc.text(date, pageW - margin, 30, { align: 'right' });
+
+
+            // --- 2. LAYOUT DEL CUERPO ---
+            const bodyY = headerH + 10;
+            const footerH = 45;
+            const bodyH = pageH - bodyY - footerH - margin - 5;
+            const cueW = 60;
+            const noteW = contentW - cueW - 5;
+            const noteX = margin + cueW + 5;
+
+            // --- 3. COLUMNA IZQUIERDA (IDEAS) ---
+            // Fondo suave
+            doc.setFillColor(...cBgCue);
+            doc.roundedRect(margin, bodyY, cueW, bodyH, 3, 3, 'F');
+            doc.setDrawColor(220, 220, 220);
+            doc.setLineWidth(0.1);
+            doc.roundedRect(margin, bodyY, cueW, bodyH, 3, 3, 'S');
+
+            // CÁPSULA DE TÍTULO "IDEAS"
+            doc.setFillColor(...cBrandNavy); // Cápsula oscura
+            doc.roundedRect(margin, bodyY, cueW, 9, 3, 3, 'F');
+            doc.rect(margin, bodyY + 6, cueW, 3, 'F'); // Parche para quitar redondeo inferior visualmente si se quiere (opcional, aquí lo dejo full rounded top)
+            
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(8);
+            doc.setFont('helvetica', 'bold');
+            doc.text("IDEAS CLAVE", margin + (cueW/2), bodyY + 6, { align: 'center' });
+
+            // Texto Ideas
+            doc.setTextColor(...cTextMain);
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+            const cueLines = doc.splitTextToSize(cues, cueW - 6);
+            doc.text(cueLines, margin + 3, bodyY + 15);
+
+
+            // --- 4. COLUMNA DERECHA (NOTAS) ---
+            // Borde contenedor
+            doc.setDrawColor(200, 200, 200);
+            doc.roundedRect(noteX, bodyY, noteW, bodyH, 3, 3, 'S');
+
+            // CÁPSULA DE TÍTULO "NOTAS"
+            doc.setFillColor(...cBrandNavy);
+            doc.roundedRect(noteX, bodyY, noteW, 9, 3, 3, 'F');
+            
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(8);
+            doc.setFont('helvetica', 'bold');
+            doc.text("DESARROLLO DE CLASE Y APUNTES", noteX + (noteW/2), bodyY + 6, { align: 'center' });
+
+            // RENGLONES (Efecto Cuaderno)
+            doc.setDrawColor(...cLines);
+            doc.setLineWidth(0.1);
+            const lineHeight = 8; 
+            const startLineY = bodyY + 18;
+            for (let y = startLineY; y < bodyY + bodyH; y += lineHeight) {
+                doc.line(noteX + 2, y, noteX + noteW - 2, y);
+            }
+
+            // Texto Notas
+            doc.setTextColor(...cTextMain);
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'normal');
+            const noteLines = doc.splitTextToSize(notes, noteW - 6);
+            doc.text(noteLines, noteX + 3, bodyY + 15);
+
+
+            // --- 5. FOOTER (RESUMEN) ---
+            const sumY = bodyY + bodyH + 5;
+            
+            // Borde
+            doc.setDrawColor(200, 200, 200);
+            doc.roundedRect(margin, sumY, contentW, footerH, 3, 3, 'S');
+
+            // CÁPSULA DE TÍTULO "RESUMEN"
+            doc.setFillColor(...cBrandNavy);
+            doc.roundedRect(margin, sumY, contentW, 9, 3, 3, 'F');
+            
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(8);
+            doc.setFont('helvetica', 'bold');
+            doc.text("SÍNTESIS Y CONCLUSIONES", margin + (contentW/2), sumY + 6, { align: 'center' });
+
+            // Renglones Resumen
+            doc.setDrawColor(...cLines);
+            for (let y = sumY + 18; y < sumY + footerH; y += lineHeight) {
+                doc.line(margin + 2, y, margin + contentW - 2, y);
+            }
+
+            // Texto Resumen
+            doc.setTextColor(...cTextMain);
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'normal');
+            const sumLines = doc.splitTextToSize(summary, contentW - 6);
+            doc.text(sumLines, margin + 3, sumY + 15);
+
+            // --- PIE DE PÁGINA ---
+            doc.setFontSize(7);
+            doc.setTextColor(...cTextMuted);
+            doc.text(`Documento generado digitalmente por IPTCE Academic Tools - ${new Date().getFullYear()}`, pageW/2, pageH - 5, { align: 'center' });
+
+            // GUARDAR
+            const safeName = title.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'cornell_iptce';
+            doc.save(`${safeName}.pdf`);
+        }
+    </script>
+</body>
+</html>

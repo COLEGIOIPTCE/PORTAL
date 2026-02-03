@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SYS-04: Task Operations</title>
+  
+  <!-- Tipografía Corporativa -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- Iconos Vectoriales -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* --- SISTEMA DE DISEÑO --- */
+    :root {
+      --bg-main: #000000;
+      --bg-card: #0a0a0a;
+      --bg-panel: #111111;
+      
+      --accent: #3b82f6;       /* Azul Operativo */
+      --accent-active: #f59e0b; /* Ambar En Progreso */
+      --accent-success: #10b981; /* Verde Ventaja */
+      --accent-danger: #ef4444;  /* Rojo Retraso */
+      
+      --text-main: #ffffff;
+      --text-muted: #9ca3af;
+      
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+
+    /* Fondo Técnico */
+    .grid-lines {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+      z-index: -1;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    /* --- HEADER --- */
+    header {
+      height: 60px;
+      padding: 0 1.5rem;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(10px);
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /* Reloj GT */
+    .clock-display {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.2;
+    }
+    .clock-time {
+      font-family: 'Space Grotesk', monospace;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--text-main);
+    }
+    .clock-date {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .gt-badge {
+      display: inline-block;
+      font-size: 0.6rem;
+      background: #333;
+      padding: 0 4px;
+      border-radius: 3px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    /* --- LAYOUT PRINCIPAL --- */
+    main {
+      flex: 1;
+      padding: 1.5rem;
+      max-width: 1000px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      gap: 1.5rem;
+    }
+
+    /* --- DASHBOARD SUPERIOR --- */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      flex-shrink: 0;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-value {
+      font-family: 'Space Grotesk', monospace;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      z-index: 2;
+    }
+    
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 0.2rem;
+      z-index: 2;
+    }
+
+    .stat-icon-bg {
+      position: absolute;
+      right: -10px;
+      bottom: -10px;
+      opacity: 0.05;
+      transform: rotate(-15deg);
+      z-index: 1;
+      color: var(--text-main);
+    }
+
+    /* --- INPUT AREA --- */
+    .input-wrapper {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      flex-shrink: 0;
+    }
+
+    .tech-input {
+      background: #000;
+      border: 1px solid var(--border);
+      color: white;
+      padding: 0.8rem 1rem;
+      border-radius: 6px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .tech-input:focus { border-color: var(--accent); }
+
+    .input-text { flex: 1; }
+    .input-time { width: 100px; text-align: center; font-family: 'Space Grotesk', monospace; }
+
+    .add-btn {
+      background: var(--text-main);
+      color: black;
+      border: none;
+      padding: 0 1.5rem;
+      height: 42px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .add-btn:hover { background: var(--accent); color: white; }
+
+    /* --- TASK LIST --- */
+    .tasks-container {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    /* TASK CARD */
+    .task-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border); /* Indicador estado */
+      border-radius: 8px;
+      padding: 1rem 1.5rem;
+      display: grid;
+      grid-template-columns: 1fr auto auto; /* Info | Timer | Actions */
+      align-items: center;
+      gap: 1.5rem;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .task-card:hover { transform: translateX(4px); background: #111; }
+
+    /* Estados de Tarea */
+    .task-card.active {
+      border-left-color: var(--accent-active);
+      background: rgba(245, 158, 11, 0.05);
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+    
+    .task-card.done {
+      border-left-color: var(--accent-success);
+      opacity: 0.6;
+    }
+    .task-card.done.delayed { border-left-color: var(--accent-danger); }
+
+    /* Info Tarea */
+    .task-info { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+    
+    .task-title {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .task-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: 'Space Grotesk', monospace;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    /* Timer Display */
+    .task-timer {
+      font-family: 'Space Grotesk', monospace;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 120px;
+      text-align: right;
+    }
+    .active .task-timer { color: var(--accent-active); text-shadow: 0 0 10px rgba(245, 158, 11, 0.3); }
+    .done .task-timer { color: var(--accent-success); font-size: 1rem; }
+    .done.delayed .task-timer { color: var(--accent-danger); }
+    
+    /* Countdown negativo */
+    .timer-overtime { color: var(--accent-danger) !important; animation: pulseRed 2s infinite; }
+    
+    @keyframes pulseRed { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+
+    /* Actions */
+    .task-actions { display: flex; gap: 0.5rem; }
+
+    .action-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .action-btn:hover { color: var(--text-main); border-color: var(--text-main); transform: translateY(-2px); }
+    
+    .btn-play:hover { background: var(--accent-active); border-color: var(--accent-active); color: black; }
+    .btn-check { border-color: var(--accent-success); color: var(--accent-success); background: rgba(16, 185, 129, 0.1); }
+    .btn-check:hover { background: var(--accent-success); color: black; }
+    .btn-delete:hover { color: var(--accent-danger); border-color: var(--accent-danger); background: rgba(239, 68, 68, 0.1); }
+
+    /* Estado Active Button Override */
+    .active .btn-play { 
+      background: var(--accent-active); 
+      color: black; 
+      border-color: var(--accent-active);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); } 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); } }
+
+    /* Advantage Badge */
+    .advantage-pill {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.1);
+      font-weight: 700;
+    }
+    .adv-pos { color: var(--accent-success); background: rgba(16, 185, 129, 0.1); }
+    .adv-neg { color: var(--accent-danger); background: rgba(239, 68, 68, 0.1); }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      margin-top: 2rem;
+      opacity: 0.5;
+      padding: 2rem;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    /* MODAL CELEBRACION */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-overlay.open { display: flex; animation: fadeIn 0.3s ease; }
+    
+    @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+
+    .celebration-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--accent-success);
+      padding: 2rem;
+      border-radius: 16px;
+      text-align: center;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: 0 0 50px rgba(16, 185, 129, 0.2);
+      transform: scale(0.9);
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes popIn { to{transform: scale(1);} }
+
+    .cel-icon {
+      width: 80px; height: 80px;
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--accent-success);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1.5rem auto;
+      animation: bounce 1s infinite;
+    }
+    
+    @keyframes bounce { 0%, 100% {transform:translateY(0);} 50% {transform:translateY(-10px);} }
+
+    .cel-title {
+      font-family: 'Space Grotesk';
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.5rem;
+    }
+    
+    .cel-sub { color: var(--text-muted); margin-bottom: 1.5rem; }
+    
+    .cel-stat {
+      font-size: 2.5rem;
+      font-family: 'Space Grotesk', monospace;
+      color: var(--accent-success);
+      margin-bottom: 2rem;
+      font-weight: 700;
+    }
+
+    .cel-btn {
+      width: 100%;
+      padding: 1rem;
+      background: var(--accent-success);
+      color: black;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 640px) {
+      main { padding: 1rem; gap: 1rem; }
+      
+      .dashboard-grid { grid-template-columns: 1fr; gap: 0.8rem; }
+      .stat-card { padding: 0.8rem; flex-direction: row; justify-content: space-between; text-align: left; }
+      .stat-value { font-size: 1.4rem; order: 2; }
+      .stat-label { order: 1; margin-top: 0; }
+      .stat-icon-bg { display: none; }
+
+      .input-wrapper { flex-wrap: wrap; gap: 0.8rem; padding: 0.8rem; }
+      .input-text { width: 100%; order: 1; }
+      .input-time { flex: 1; order: 2; }
+      .add-btn { flex: 1; order: 3; justify-content: center; }
+
+      .task-card {
+        grid-template-columns: 1fr auto;
+        grid-template-rows: auto auto;
+        gap: 0.5rem;
+        padding: 1rem;
+      }
+      
+      .task-info { grid-column: 1 / -1; }
+      .task-timer { grid-column: 1 / 2; text-align: left; font-size: 1.2rem; }
+      .task-actions { grid-column: 2 / 3; justify-content: flex-end; }
+      
+      .clock-display { font-size: 0.9rem; }
+      .clock-time { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="grid-lines"></div>
+
+  <header>
+    <a href="index.html" class="brand">
+      <i data-lucide="arrow-left" style="width:20px;"></i>
+      <i data-lucide="target" style="color:var(--accent); width:20px;"></i>
+      <span>SYS-04 OPS</span>
+    </a>
+    
+    <div class="clock-display">
+      <div class="clock-time" id="clockTime">--:--:--</div>
+      <div class="clock-date">
+        <span id="clockDate">--- --</span> <span class="gt-badge">GT</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    
+    <!-- DASHBOARD -->
+    <div class="dashboard-grid">
+      <div class="stat-card">
+        <span class="stat-label">Eficiencia</span>
+        <span class="stat-value" id="dashEfficiency">0%</span>
+        <i data-lucide="activity" class="stat-icon-bg" style="width:48px; height:48px;"></i>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Tiempo Ganado</span>
+        <span class="stat-value" id="dashSaved" style="color:var(--accent-success);">+0m</span>
+        <i data-lucide="clock" class="stat-icon-bg" style="width:48px; height:48px;"></i>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Tareas Activas</span>
+        <span class="stat-value" id="dashActive" style="color:var(--accent-active);">0</span>
+        <i data-lucide="layers" class="stat-icon-bg" style="width:48px; height:48px;"></i>
+      </div>
+    </div>
+
+    <!-- INPUT -->
+    <div class="input-wrapper">
+      <input type="text" class="tech-input input-text" id="taskInput" placeholder="Nueva operación..." autocomplete="off">
+      <input type="number" class="tech-input input-time" id="timeInput" placeholder="Min" min="1" max="180">
+      <button class="add-btn" onclick="addTask()">
+        <i data-lucide="plus" style="width:18px;"></i> INICIAR
+      </button>
+    </div>
+
+    <!-- TASK LIST -->
+    <div class="tasks-container" id="taskList">
+      <!-- Inyectado por JS -->
+      <div class="empty-state">
+        <i data-lucide="terminal" style="width:48px; height:48px; margin-bottom:1rem;"></i>
+        <p>SIN OPERACIONES ACTIVAS<br>Ingrese objetivo y tiempo estimado.</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- MODAL CELEBRACION -->
+  <div class="modal-overlay" id="completionModal">
+    <div class="celebration-card">
+      <div class="cel-icon"><i data-lucide="trophy" style="width:40px; height:40px;"></i></div>
+      <div class="cel-title">¡MISIÓN CUMPLIDA!</div>
+      <div class="cel-sub">Has completado el objetivo antes de tiempo.</div>
+      
+      <div class="cel-stat" id="modalAdvantage">+05:00</div>
+      
+      <button class="cel-btn" onclick="closeModal()">CONTINUAR</button>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    /* --- RELOJ GT --- */
+    function updateClock() {
+      const now = new Date();
+      const optionsTime = { timeZone: 'America/Guatemala', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' };
+      const optionsDate = { timeZone: 'America/Guatemala', month: 'short', day: 'numeric', weekday: 'short' };
+      
+      document.getElementById('clockTime').textContent = now.toLocaleTimeString('es-GT', optionsTime);
+      document.getElementById('clockDate').textContent = now.toLocaleDateString('es-GT', optionsDate).toUpperCase();
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    /* --- ESTADO DEL SISTEMA --- */
+    let tasks = JSON.parse(localStorage.getItem('sys04_ops_v2')) || [];
+    let activeTaskId = null;
+    let timerInterval = null;
+
+    /* --- INICIALIZACIÓN --- */
+    renderTasks();
+    updateDashboard();
+
+    // Reanudar timer si la pestaña se cerró con una tarea corriendo
+    const runningTask = tasks.find(t => t.status === 'running');
+    if (runningTask) {
+      runningTask.status = 'paused';
+      saveData();
+      renderTasks();
+    }
+
+    /* --- FUNCIONES CORE --- */
+
+    function addTask() {
+      const textInput = document.getElementById('taskInput');
+      const timeInput = document.getElementById('timeInput');
+      
+      const text = textInput.value.trim();
+      const minutes = parseInt(timeInput.value);
+
+      if (!text) return alert("Ingrese nombre de la tarea");
+      if (!minutes || minutes < 1) return alert("Ingrese tiempo estimado (minutos)");
+
+      const newTask = {
+        id: Date.now(),
+        text: text,
+        estimatedSec: minutes * 60,
+        elapsedSec: 0,
+        status: 'idle', // idle, running, paused, done
+        advantage: 0,
+        createdAt: new Date().toISOString()
+      };
+
+      tasks.unshift(newTask); // Agregar al inicio
+      saveData();
+      renderTasks();
+      updateDashboard();
+      
+      textInput.value = '';
+      timeInput.value = '';
+      textInput.focus();
+    }
+
+    function toggleTimer(id) {
+      const task = tasks.find(t => t.id === id);
+      if (!task || task.status === 'done') return;
+
+      if (task.status === 'running') {
+        pauseTask(task);
+      } else {
+        stopAllTimers(); // Solo una tarea a la vez en Modo Enfoque
+        startTask(task);
+      }
+      renderTasks();
+      updateDashboard();
+    }
+
+    function startTask(task) {
+      task.status = 'running';
+      activeTaskId = task.id;
+      
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        task.elapsedSec++;
+        // Countdown visual
+        const remaining = task.estimatedSec - task.elapsedSec;
+        const timerEl = document.getElementById(`timer-${task.id}`);
+        if(timerEl) {
+          timerEl.innerText = formatTime(remaining);
+          if(remaining < 0) timerEl.classList.add('timer-overtime');
+          else timerEl.classList.remove('timer-overtime');
+        }
+        
+        saveData();
+      }, 1000);
+    }
+
+    function pauseTask(task) {
+      task.status = 'paused';
+      activeTaskId = null;
+      clearInterval(timerInterval);
+      saveData();
+    }
+
+    function stopAllTimers() {
+      tasks.forEach(t => {
+        if (t.status === 'running') t.status = 'paused';
+      });
+      clearInterval(timerInterval);
+      activeTaskId = null;
+    }
+
+    function completeTask(id) {
+      const task = tasks.find(t => t.id === id);
+      if(task.status === 'running') pauseTask(task);
+      
+      task.status = 'done';
+      
+      // Calcular Ventaja: (Tiempo Estimado - Tiempo Real)
+      task.advantage = task.estimatedSec - task.elapsedSec;
+
+      saveData();
+      renderTasks();
+      updateDashboard();
+      
+      // Modal de Celebración si hay ventaja positiva
+      if(task.advantage > 0) {
+        showCelebration(task.advantage);
+        playSound(600, 'success');
+      } else {
+        playSound(200, 'fail');
+      }
+    }
+
+    function deleteTask(id) {
+      if(confirm("¿Eliminar tarea del registro?")) {
+        if(activeTaskId === id) stopAllTimers();
+        tasks = tasks.filter(t => t.id !== id);
+        saveData();
+        renderTasks();
+        updateDashboard();
+      }
+    }
+
+    /* --- MODAL --- */
+    function showCelebration(seconds) {
+      const min = Math.floor(seconds / 60);
+      const sec = seconds % 60;
+      document.getElementById('modalAdvantage').innerText = `+${min}m ${sec}s`;
+      document.getElementById('completionModal').classList.add('open');
+    }
+    
+    function closeModal() {
+      document.getElementById('completionModal').classList.remove('open');
+    }
+
+    /* --- UI RENDERING --- */
+
+    function renderTasks() {
+      const container = document.getElementById('taskList');
+      container.innerHTML = '';
+
+      if (tasks.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <i data-lucide="terminal" style="width:48px; height:48px; margin-bottom:1rem;"></i>
+            <p>SIN OPERACIONES ACTIVAS<br>Ingrese objetivo y tiempo estimado.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      // Ordenar: Running > Paused/Idle > Done
+      tasks.sort((a, b) => {
+        if (a.status === 'done' && b.status !== 'done') return 1;
+        if (a.status !== 'done' && b.status === 'done') return -1;
+        if (a.status === 'running') return -1;
+        if (b.status === 'running') return 1;
+        return b.id - a.id;
+      });
+
+      tasks.forEach(task => {
+        const isDone = task.status === 'done';
+        const isRunning = task.status === 'running';
+        
+        let cardClass = 'task-card';
+        if (isRunning) cardClass += ' active';
+        if (isDone) {
+          cardClass += ' done';
+          if (task.advantage < 0) cardClass += ' delayed';
+        }
+
+        // --- NEW: FECHA DE CREACIÓN ---
+        const dateObj = new Date(task.createdAt);
+        const dateStr = dateObj.toLocaleDateString('es-GT', { day: 'numeric', month: 'short' });
+        const timeStr = dateObj.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' });
+
+        // Meta Info
+        let metaHtml = `
+          <span style="display:flex; align-items:center; gap:4px; margin-right:8px; opacity:0.8;">
+             <i data-lucide="calendar" style="width:12px;"></i> ${dateStr} ${timeStr}
+          </span>
+          <span style="display:flex; align-items:center; gap:4px;">
+             <i data-lucide="clock" style="width:12px;"></i> Est: ${Math.round(task.estimatedSec/60)}m
+          </span>
+        `;
+        
+        if (isDone) {
+          const advMin = Math.round(Math.abs(task.advantage)/60);
+          const advClass = task.advantage >= 0 ? 'adv-pos' : 'adv-neg';
+          const advSign = task.advantage >= 0 ? '+' : '-';
+          const label = task.advantage >= 0 ? 'VENTAJA' : 'RETRASO';
+          metaHtml += `<span class="advantage-pill ${advClass}">${label} ${advSign}${advMin}m</span>`;
+        }
+
+        // Timer Logic
+        let timeString = "";
+        let timerClass = "task-timer";
+        
+        if (isDone) {
+             timeString = formatTime(task.elapsedSec).replace("-", "");
+        } else {
+             let remaining = task.estimatedSec - task.elapsedSec;
+             timeString = formatTime(remaining);
+             if (remaining < 0) timerClass += " timer-overtime";
+        }
+
+        // Botones
+        let actionsHtml = '';
+        if (!isDone) {
+          actionsHtml += `
+            <button class="action-btn btn-play" onclick="toggleTimer(${task.id})" title="${isRunning ? 'Pausar' : 'Iniciar'}">
+              <i data-lucide="${isRunning ? 'pause' : 'play'}" style="width:18px;"></i>
+            </button>
+            <button class="action-btn btn-check" onclick="completeTask(${task.id})" title="Finalizar">
+              <i data-lucide="check" style="width:18px;"></i>
+            </button>
+          `;
+        }
+        actionsHtml += `
+          <button class="action-btn btn-delete" onclick="deleteTask(${task.id})" title="Eliminar">
+            <i data-lucide="trash-2" style="width:18px;"></i>
+          </button>
+        `;
+
+        const html = `
+          <div class="${cardClass}">
+            <div class="task-info">
+              <div class="task-title">${escapeHtml(task.text)}</div>
+              <div class="task-meta">${metaHtml}</div>
+            </div>
+            
+            <div class="${timerClass}" id="timer-${task.id}">
+              ${timeString}
+            </div>
+            
+            <div class="task-actions">
+              ${actionsHtml}
+            </div>
+          </div>
+        `;
+        container.innerHTML += html;
+      });
+      lucide.createIcons();
+    }
+
+    function updateDashboard() {
+      const total = tasks.length;
+      const done = tasks.filter(t => t.status === 'done').length;
+      const active = tasks.filter(t => t.status !== 'done').length;
+      
+      // Eficiencia
+      const efficiency = total === 0 ? 0 : Math.round((done / total) * 100);
+      document.getElementById('dashEfficiency').textContent = `${efficiency}%`;
+      
+      // Tiempo Ahorrado
+      let totalAdvantageSec = 0;
+      tasks.filter(t => t.status === 'done').forEach(t => totalAdvantageSec += t.advantage);
+      const savedMin = Math.round(totalAdvantageSec / 60);
+      const sign = savedMin >= 0 ? '+' : '';
+      const savedEl = document.getElementById('dashSaved');
+      savedEl.textContent = `${sign}${savedMin}m`;
+      savedEl.style.color = savedMin >= 0 ? 'var(--accent-success)' : 'var(--accent-danger)';
+
+      // Activas
+      document.getElementById('dashActive').textContent = active;
+    }
+
+    /* --- UTILIDADES --- */
+
+    function formatTime(seconds) {
+      const isNegative = seconds < 0;
+      const absSec = Math.abs(seconds);
+      const h = Math.floor(absSec / 3600);
+      const m = Math.floor((absSec % 3600) / 60);
+      const s = absSec % 60;
+      
+      let str = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      if (h > 0) str = `${h}:${str}`;
+      
+      return isNegative ? `-${str}` : str;
+    }
+
+    function saveData() {
+      localStorage.setItem('sys04_ops_v2', JSON.stringify(tasks));
+    }
+
+    function escapeHtml(text) {
+      const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+      return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+    }
+
+    // Audio
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(freq, type) {
+      if(audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      
+      if(type === 'success') {
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.5, audioCtx.currentTime + 0.1);
+      } else {
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.8, audioCtx.currentTime + 0.1);
+      }
+      
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+      
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.3);
+    }
+
+    // Enter Key
+    document.getElementById('taskInput').addEventListener('keypress', (e) => {
+      if(e.key === 'Enter') addTask();
+    });
+    document.getElementById('timeInput').addEventListener('keypress', (e) => {
+      if(e.key === 'Enter') addTask();
+    });
+
+  </script>
+</body>
+</html>

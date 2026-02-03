@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IPTCE Planner Ultimate | Gestión Académica Pro</title>
+    <!-- Tipografía Técnica -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            /* --- PALETA DEEP SPACE (TEMA NEGRO) --- */
+            --bg-body: #000000;       /* Negro Absoluto */
+            --bg-panel: #0a0a0a;      /* Gris Casi Negro */
+            --bg-card: #111111;       /* Gris Oscuro */
+            --bg-input: #171717;
+            
+            /* --- ACENTOS NEÓN (VIBRANTES) --- */
+            --primary: #3b82f6;       /* Azul */
+            --primary-glow: rgba(59, 130, 246, 0.6);
+            --success: #10b981;       /* Verde */
+            --warning: #f59e0b;       /* Naranja */
+            --danger: #ef4444;        /* Rojo */
+            --purple: #8b5cf6;        /* Violeta */
+            --cyan: #06b6d4;          /* Cian */
+
+            /* --- TEXTO --- */
+            --text-main: #ffffff;
+            --text-muted: #a3a3a3;
+            --text-dim: #525252;
+
+            /* --- UI --- */
+            --border: #262626;
+            --border-hover: #404040;
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --shadow-glow: 0 0 25px -5px var(--primary-glow);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(59, 130, 246, 0.08), transparent 40%),
+                radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.08), transparent 40%);
+        }
+
+        /* --- HERO SECTION (RELOJ & COUNTDOWN) --- */
+        .hero-section {
+            padding: 30px 40px;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 24px;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .hero-card {
+            background: rgba(10, 10, 10, 0.8);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            min-height: 280px; 
+        }
+
+        .hero-card::after {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            opacity: 0.5;
+        }
+
+        .clock-display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            line-height: 1;
+            letter-spacing: -2px;
+            background: linear-gradient(to bottom, #fff, #999);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+        
+        .date-display {
+            font-size: 1rem;
+            color: var(--primary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        .upcoming-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: 100%;
+        }
+
+        .countdown-main {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .countdown-info { flex: 1; }
+        .countdown-info h3 { font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; letter-spacing: 1px; display: flex; align-items: center; gap: 6px; }
+        .countdown-timer {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2.5rem;
+            color: var(--warning);
+            font-weight: 700;
+            text-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+            white-space: nowrap;
+            margin-left: 20px;
+        }
+        .next-exam-name { font-size: 1.4rem; color: var(--text-main); font-weight: 700; margin-bottom: 4px; line-height: 1.2; }
+        .next-exam-time { font-family: 'JetBrains Mono', monospace; color: var(--primary); font-size: 0.9rem; margin-top: 4px; }
+
+        .upcoming-list-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
+        }
+        .upcoming-header { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 5px; }
+        
+        #upcomingList {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 160px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        #upcomingList::-webkit-scrollbar { width: 4px; }
+        #upcomingList::-webkit-scrollbar-track { background: transparent; }
+        #upcomingList::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+        .mini-event {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.03);
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+        .mini-event:hover {
+            background: rgba(255,255,255,0.06);
+            border-color: var(--border-hover);
+        }
+        
+        .mini-subject { font-weight: 600; font-size: 0.9rem; color: var(--text-main); }
+        .mini-meta { display: flex; gap: 10px; align-items: center; }
+        .mini-date { font-size: 0.75rem; color: var(--text-muted); }
+        .mini-time { font-family: 'JetBrains Mono'; color: var(--cyan); font-size: 0.8rem; background: rgba(6, 182, 212, 0.1); padding: 2px 6px; border-radius: 4px; }
+
+        /* --- NAVBAR --- */
+        .navbar {
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 90;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .brand {
+            font-size: 1.4rem;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: white;
+        }
+        .brand span { color: var(--primary); }
+
+        .nav-actions { display: flex; align-items: center; gap: 12px; }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: var(--radius-md);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex; align-items: center; gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+        .btn-primary:active { transform: scale(0.98); }
+
+        .btn-outline {
+            background: transparent;
+            border-color: var(--border);
+            color: var(--text-muted);
+        }
+        .btn-outline:hover { border-color: var(--text-main); color: var(--text-main); background: rgba(255,255,255,0.05); }
+
+        /* --- DASHBOARD GRIDS --- */
+        .main-grid {
+            padding: 0 40px 40px 40px;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 24px;
+        }
+
+        /* --- SIDEBAR METRICS --- */
+        .metrics-column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .kpi-card::before {
+            content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 3px;
+            background: linear-gradient(90deg, var(--primary), transparent);
+            opacity: 0.3;
+        }
+
+        .kpi-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 8px; }
+        .kpi-val { font-size: 2rem; font-weight: 800; color: var(--text-main); }
+        .kpi-sub { font-size: 0.8rem; color: var(--text-dim); margin-top: 4px; }
+        
+        .val-success { color: var(--success); text-shadow: 0 0 15px rgba(16, 185, 129, 0.4); }
+        .val-blue { color: var(--cyan); text-shadow: 0 0 15px rgba(6, 182, 212, 0.4); }
+
+        /* --- CHARTS & AGENDA --- */
+        .content-column {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .chart-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            height: 380px;
+            position: relative;
+        }
+
+        .chart-header { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .chart-title { font-size: 1.1rem; font-weight: 700; color: var(--text-main); }
+
+        /* --- AGENDA GRID (TARJETAS) --- */
+        .agenda-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .exam-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .exam-card:hover { transform: translateY(-4px); border-color: var(--primary); box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5); }
+        
+        .exam-card.status-pending { border-left: 3px solid var(--warning); }
+        .exam-card.status-done { border-left: 3px solid var(--success); opacity: 0.8; }
+
+        .exam-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .exam-subject { font-size: 1.1rem; font-weight: 700; color: var(--text-main); }
+        .exam-date { 
+            font-size: 0.75rem; color: var(--text-muted); background: rgba(255,255,255,0.05); 
+            padding: 4px 8px; border-radius: 6px; font-family: 'JetBrains Mono';
+        }
+
+        .score-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        
+        .score-item { text-align: center; }
+        .score-lbl { font-size: 0.65rem; text-transform: uppercase; color: var(--text-dim); display: block; margin-bottom: 2px; }
+        .score-num { font-size: 1rem; font-weight: 700; color: var(--text-main); }
+        .score-num.highlight { color: var(--cyan); }
+
+        .total-badge {
+            margin-top: auto;
+            text-align: right;
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--text-main);
+            text-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+        .total-badge span { font-size: 0.7rem; color: var(--text-dim); font-weight: 500; text-transform: uppercase; margin-right: 6px; vertical-align: middle; }
+
+        /* --- MODAL OPTIMIZADO CON HEADER FIJO --- */
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.95); backdrop-filter: blur(5px);
+            z-index: 1000; display: none; place-items: center; opacity: 0; transition: opacity 0.3s;
+            padding: 20px;
+        }
+        .modal-backdrop.visible { opacity: 1; display: flex; justify-content: center; align-items: center; }
+
+        .modal-panel {
+            background: #0a0a0a; 
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg); 
+            width: 100%; 
+            max-width: 600px; 
+            box-shadow: 0 0 60px rgba(59, 130, 246, 0.15);
+            transform: scale(0.95); 
+            transition: transform 0.3s;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+            padding: 0; 
+        }
+        .modal-backdrop.visible .modal-panel { transform: scale(1); }
+
+        .modal-header {
+            padding: 24px 30px;
+            background: #0a0a0a;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0; 
+        }
+        .modal-title {
+            font-size: 1.5rem; 
+            margin: 0;
+            color: white; 
+            font-weight: 800;
+        }
+
+        .modal-body {
+            padding: 30px;
+            overflow-y: auto; 
+            flex: 1; 
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+        }
+        .modal-body::-webkit-scrollbar { width: 6px; }
+        .modal-body::-webkit-scrollbar-track { background: transparent; }
+        .modal-body::-webkit-scrollbar-thumb { background-color: var(--border); border-radius: 3px; }
+
+        .modal-footer {
+            padding: 20px 30px;
+            background: #0a0a0a;
+            border-top: 1px solid var(--border);
+            display: flex; 
+            justify-content: flex-end; 
+            gap: 12px;
+            flex-shrink: 0; 
+        }
+
+        .form-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 20px; 
+        }
+        .full { grid-column: 1 / -1; }
+
+        label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        input, select {
+            width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+            color: var(--text-main); padding: 14px; border-radius: 10px; font-size: 1rem;
+            transition: all 0.2s; font-family: 'Inter';
+            -webkit-appearance: none;
+            appearance: none; 
+        }
+        input:focus, select:focus { outline: none; border-color: var(--primary); background: #171717; }
+        
+        .hint { font-size: 0.7rem; color: var(--text-dim); margin-top: 4px; }
+
+        /* --- RESPONSIVE ADAPTATION --- */
+        @media (max-width: 1024px) {
+            .hero-section { grid-template-columns: 1fr; }
+            .main-grid { grid-template-columns: 1fr; }
+            .metrics-column { flex-direction: row; flex-wrap: wrap; }
+            .kpi-card { flex: 1; min-width: 200px; }
+        }
+        
+        @media (max-width: 600px) {
+            .navbar { padding: 0 16px; height: 70px; }
+            .brand { font-size: 1.2rem; }
+            .nav-actions { gap: 8px; }
+            .btn { padding: 8px 16px; font-size: 0.8rem; }
+            
+            .hero-section { padding: 16px; gap: 16px; display: flex; flex-direction: column; }
+            .hero-card { padding: 20px; }
+            .clock-display { font-size: 2.5rem; }
+            
+            .countdown-main { flex-direction: column; align-items: flex-start; gap: 15px; }
+            .countdown-timer { font-size: 2rem; margin-left: 0; }
+            
+            .main-grid { padding: 0 16px 40px 16px; display: flex; flex-direction: column; }
+            .metrics-column { gap: 12px; }
+            .agenda-grid { grid-template-columns: 1fr; }
+            
+            .modal-panel { max-height: 100vh; border-radius: 0; height: 100%; width: 100%; max-width: none;}
+            .modal-header { padding: 16px 20px; }
+            .modal-body { padding: 20px; }
+            .modal-footer { padding: 16px 20px; flex-direction: column-reverse; }
+            .modal-footer button { width: 100%; justify-content: center; }
+            
+            .form-grid { grid-template-columns: 1fr; gap: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="brand">
+            IPTCE <span>PLANNER</span>
+        </div>
+        <div class="nav-actions">
+            <a href="index.html" class="btn btn-outline">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                <span class="btn-text">Volver</span>
+            </a>
+            <button class="btn btn-primary" onclick="openModal()">
+                + Agendar
+            </button>
+        </div>
+    </nav>
+
+    <!-- Panel de Tiempo Real y Próximos Eventos -->
+    <div class="hero-section">
+        <div class="hero-card">
+            <div class="date-display" id="currentDate">CARGANDO...</div>
+            <div class="clock-display" id="clock">00:00</div>
+        </div>
+        <div class="hero-card">
+            <div class="upcoming-container">
+                <!-- EXAMEN PRINCIPAL -->
+                <div class="countdown-main">
+                    <div class="countdown-info">
+                        <h3><span style="color:var(--primary)">●</span> Siguiente Evaluación</h3>
+                        <div class="next-exam-name" id="nextExamName">--</div>
+                        <div class="next-exam-time" id="nextExamDate">Sin eventos pendientes</div>
+                    </div>
+                    <div class="countdown-timer" id="countdown">--:--:--</div>
+                </div>
+
+                <!-- LISTA DE SIGUIENTES 4 -->
+                <div class="upcoming-list-section" id="upcomingSection" style="display:none;">
+                    <div class="upcoming-header">En Cola (Próximos 4)</div>
+                    <div id="upcomingList">
+                        <!-- Items inyectados -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenido Principal -->
+    <div class="main-grid">
+        
+        <!-- Sidebar Métricas -->
+        <div class="metrics-column">
+            <div class="kpi-card">
+                <div class="kpi-title">Promedio Proyectado</div>
+                <div class="kpi-val val-blue" id="kpiProj">0.0</div>
+                <div class="kpi-sub">Basado en estimaciones</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Promedio Real</div>
+                <div class="kpi-val val-success" id="kpiReal">0.0</div>
+                <div class="kpi-sub">Notas confirmadas</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Exámenes Completados</div>
+                <div class="kpi-val" id="kpiCount">0/0</div>
+                <div class="kpi-sub" id="kpiPending">0 pendientes</div>
+            </div>
+        </div>
+
+        <!-- Columna de Contenido -->
+        <div class="content-column">
+            
+            <!-- Gráfico Profesional -->
+            <div class="chart-panel">
+                <div class="chart-header">
+                    <div class="chart-title">Rendimiento Académico Comparativo</div>
+                </div>
+                <div style="height: 320px; width: 100%;">
+                    <canvas id="proChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Grid de Agenda -->
+            <h3 style="font-size: 1.1rem; margin-top: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Agenda de Exámenes</h3>
+            <div class="agenda-grid" id="agendaGrid">
+                <!-- Tarjetas inyectadas por JS -->
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Modal Form -->
+    <div class="modal-backdrop" id="modal">
+        <div class="modal-panel">
+            
+            <!-- HEADER FIJO -->
+            <div class="modal-header">
+                <h2 class="modal-title">Configurar Evaluación</h2>
+            </div>
+            
+            <!-- CUERPO CON SCROLL -->
+            <div class="modal-body">
+                <input type="hidden" id="editId">
+
+                <div class="form-grid">
+                    <div class="full">
+                        <label>Asignatura / Materia</label>
+                        <input type="text" id="subjectIn" placeholder="Ej: Matemática Financiera">
+                    </div>
+
+                    <div>
+                        <label>Fecha del Examen</label>
+                        <input type="date" id="dateIn">
+                    </div>
+
+                    <div>
+                        <label>Hora de Inicio</label>
+                        <input type="time" id="timeIn">
+                    </div>
+
+                    <!-- Inputs de Puntuación -->
+                    <div>
+                        <label>Zona Acumulada</label>
+                        <input type="number" id="zoneIn" placeholder="0 - 50">
+                        <div class="hint">Max: 50 pts</div>
+                    </div>
+
+                    <div>
+                        <label>Puntos Asistencia</label>
+                        <input type="number" id="attendIn" placeholder="0 - 10">
+                        <div class="hint">Max: 10 pts</div>
+                    </div>
+
+                    <div>
+                        <label>Estimación Examen</label>
+                        <input type="number" id="estIn" placeholder="0 - 40">
+                        <div class="hint">Max: 40 pts</div>
+                    </div>
+
+                    <div>
+                        <label>Nota Real (Opcional)</label>
+                        <input type="number" id="realIn" placeholder="--">
+                        <div class="hint">Llenar al recibir nota</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FOOTER FIJO -->
+            <div class="modal-footer">
+                <button class="btn" style="background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid var(--danger);" onclick="deleteExam()" id="btnDelete">Eliminar</button>
+                <div style="flex:1" class="spacer-mobile"></div>
+                <button class="btn" style="background: transparent; border: 1px solid var(--border); color: var(--text-muted);" onclick="closeModal()">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveExam()">Guardar</button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- ESTADO & CONFIGURACIÓN ---
+        let exams = [];
+        let chartInstance = null;
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            startClock();
+            setInterval(updateCountdown, 1000); 
+            renderAll();
+        });
+
+        // --- RELOJ DIGITAL ---
+        function startClock() {
+            function update() {
+                const now = new Date();
+                const timeString = now.toLocaleTimeString('es-GT', { hour12: false, hour: '2-digit', minute:'2-digit' });
+                document.getElementById('clock').innerText = timeString;
+
+                const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                document.getElementById('currentDate').innerText = now.toLocaleDateString('es-GT', dateOptions);
+            }
+            update();
+            setInterval(update, 1000);
+        }
+
+        // --- GESTIÓN DE DATOS ---
+        function loadData() {
+            const data = localStorage.getItem('iptce_ultimate_db');
+            if(data) exams = JSON.parse(data);
+        }
+
+        function saveData() {
+            localStorage.setItem('iptce_ultimate_db', JSON.stringify(exams));
+            renderAll();
+        }
+
+        // --- RENDERIZADO GLOBAL ---
+        function renderAll() {
+            renderAgenda();
+            renderMetrics();
+            renderChart();
+            updateCountdown();
+        }
+
+        // --- COUNTDOWN INTELIGENTE & PRÓXIMOS ---
+        function updateCountdown() {
+            const now = new Date();
+            const upcoming = exams.filter(e => {
+                const examDate = new Date(`${e.date}T${e.time}`);
+                return examDate > now;
+            }).sort((a,b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`));
+
+            if(upcoming.length > 0) {
+                const next = upcoming[0];
+                const target = new Date(`${next.date}T${next.time}`);
+                const diff = target - now;
+
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                document.getElementById('nextExamName').innerText = next.subject;
+                
+                const dateOpts = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit' };
+                document.getElementById('nextExamDate').innerText = target.toLocaleDateString('es-GT', dateOpts);
+
+                document.getElementById('countdown').innerText = 
+                    `${days}d ${hours.toString().padStart(2,'0')}h ${minutes.toString().padStart(2,'0')}m ${seconds.toString().padStart(2,'0')}s`;
+            } else {
+                document.getElementById('nextExamName').innerText = "Todo Completado";
+                document.getElementById('nextExamDate').innerText = "¡Buen trabajo!";
+                document.getElementById('countdown').innerText = "--:--:--";
+            }
+
+            const listContainer = document.getElementById('upcomingList');
+            const section = document.getElementById('upcomingSection');
+            listContainer.innerHTML = '';
+
+            const nextBatch = upcoming.slice(1, 5);
+
+            if(nextBatch.length > 0) {
+                section.style.display = 'flex';
+                nextBatch.forEach(ex => {
+                    const d = new Date(`${ex.date}T${ex.time}`);
+                    const dateStr = d.toLocaleDateString('es-GT', { weekday: 'short', day: 'numeric' });
+                    const timeStr = d.toLocaleTimeString('es-GT', { hour: '2-digit', minute:'2-digit' });
+
+                    const item = document.createElement('div');
+                    item.className = 'mini-event';
+                    item.innerHTML = `
+                        <div class="mini-subject">${ex.subject}</div>
+                        <div class="mini-meta">
+                            <span class="mini-date">${dateStr}</span>
+                            <span class="mini-time">${timeStr}</span>
+                        </div>
+                    `;
+                    listContainer.appendChild(item);
+                });
+            } else {
+                section.style.display = 'none';
+            }
+        }
+
+        // --- AGENDA GRID ---
+        function renderAgenda() {
+            const grid = document.getElementById('agendaGrid');
+            grid.innerHTML = '';
+            
+            const sortedExams = [...exams].sort((a,b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`));
+
+            if(sortedExams.length === 0) {
+                grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 40px; color: var(--text-dim); border: 1px dashed var(--border); border-radius: 12px;">
+                    No hay exámenes programados.<br>Pulsa el botón <strong>+ Agendar</strong>.
+                </div>`;
+                return;
+            }
+
+            sortedExams.forEach(ex => {
+                const isDone = ex.real !== null && ex.real !== "";
+                const zone = parseFloat(ex.zone) || 0;
+                const attend = parseFloat(ex.attend) || 0;
+                const examVal = isDone ? (parseFloat(ex.real) || 0) : (parseFloat(ex.est) || 0);
+                const total = zone + attend + examVal;
+
+                let totalColor = 'var(--text-main)';
+                if(isDone) {
+                    totalColor = total >= 80 ? 'var(--success)' : total >= 60 ? 'var(--warning)' : 'var(--danger)';
+                }
+
+                const d = new Date(`${ex.date}T${ex.time}`);
+                const dateStr = d.toLocaleDateString('es-GT', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('es-GT', {hour: '2-digit', minute:'2-digit'});
+
+                const card = document.createElement('div');
+                card.className = `exam-card ${isDone ? 'status-done' : 'status-pending'}`;
+                card.onclick = () => editExam(ex.id);
+                card.innerHTML = `
+                    <div class="exam-header">
+                        <span class="exam-subject">${ex.subject}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                         <span class="exam-date">${dateStr}</span>
+                         <span style="font-size:0.65rem; color:${isDone ? 'var(--success)':'var(--warning)'}; text-transform:uppercase; font-weight:800; letter-spacing:0.5px;">${isDone ? 'FINALIZADO' : 'PENDIENTE'}</span>
+                    </div>
+                    
+                    <div class="score-grid">
+                        <div class="score-item">
+                            <span class="score-lbl">Zona</span>
+                            <span class="score-num highlight">${zone}</span>
+                        </div>
+                        <div class="score-item">
+                            <span class="score-lbl">Asist.</span>
+                            <span class="score-num highlight">${attend}</span>
+                        </div>
+                        <div class="score-item">
+                            <span class="score-lbl">${isDone ? 'Real' : 'Est.'}</span>
+                            <span class="score-num">${examVal}</span>
+                        </div>
+                    </div>
+
+                    <div class="total-badge" style="color: ${totalColor}">
+                        <span>${isDone ? 'NOTA FINAL' : 'PROYECTADO'}</span> ${total}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // --- MÉTRICAS ---
+        function renderMetrics() {
+            if(exams.length === 0) {
+                document.getElementById('kpiProj').innerText = "0.0";
+                document.getElementById('kpiReal').innerText = "0.0";
+                document.getElementById('kpiCount').innerText = "0/0";
+                return;
+            }
+
+            let sumProj = 0;
+            let sumReal = 0;
+            let countReal = 0;
+
+            exams.forEach(ex => {
+                const z = parseFloat(ex.zone) || 0;
+                const a = parseFloat(ex.attend) || 0;
+                const e_est = parseFloat(ex.est) || 0;
+                const e_real = parseFloat(ex.real);
+
+                sumProj += (z + a + e_est);
+
+                if(!isNaN(e_real)) {
+                    sumReal += (z + a + e_real);
+                    countReal++;
+                }
+            });
+
+            const avgProj = (sumProj / exams.length).toFixed(1);
+            const avgReal = countReal > 0 ? (sumReal / countReal).toFixed(1) : "0.0";
+
+            document.getElementById('kpiProj').innerText = avgProj;
+            document.getElementById('kpiReal').innerText = avgReal;
+            document.getElementById('kpiCount').innerText = `${countReal}/${exams.length}`;
+            document.getElementById('kpiPending').innerText = `${exams.length - countReal} pendientes`;
+        }
+
+        // --- GRÁFICOS ---
+        function renderChart() {
+            const ctx = document.getElementById('proChart').getContext('2d');
+            
+            const labels = exams.map(e => e.subject.substr(0, 10) + (e.subject.length>10?'...':''));
+            const dataProj = exams.map(e => (parseFloat(e.zone)||0) + (parseFloat(e.attend)||0) + (parseFloat(e.est)||0));
+            const dataReal = exams.map(e => (e.real !== null && e.real !== "") ? (parseFloat(e.zone)||0) + (parseFloat(e.attend)||0) + (parseFloat(e.real)||0) : 0);
+
+            if(chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar', 
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Proyección',
+                            data: dataProj,
+                            backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                            borderColor: '#3b82f6',
+                            borderWidth: 1,
+                            borderRadius: 6,
+                            barPercentage: 0.6,
+                            categoryPercentage: 0.8
+                        },
+                        {
+                            label: 'Real Obtenido',
+                            data: dataReal,
+                            backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                            borderColor: '#10b981',
+                            borderWidth: 1,
+                            borderRadius: 6,
+                            barPercentage: 0.6,
+                            categoryPercentage: 0.8
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#9ca3af', font: {family: 'Inter'} } },
+                        tooltip: {
+                            backgroundColor: '#1f2937',
+                            titleColor: '#fff',
+                            bodyColor: '#cbd5e1',
+                            borderColor: '#374151',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: { color: '#1f2937' },
+                            ticks: { color: '#6b7280' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#6b7280' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- MODAL & FORMULARIO ---
+        function openModal() {
+            document.getElementById('editId').value = "";
+            document.getElementById('subjectIn').value = "";
+            
+            const now = new Date();
+            document.getElementById('dateIn').valueAsDate = now;
+            document.getElementById('timeIn').value = now.toTimeString().substring(0,5);
+
+            document.getElementById('zoneIn').value = "";
+            document.getElementById('attendIn').value = "";
+            document.getElementById('estIn').value = "";
+            document.getElementById('realIn').value = "";
+            
+            document.getElementById('btnDelete').style.display = 'none';
+            document.getElementById('modal').classList.add('visible');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('visible');
+        }
+
+        function editExam(id) {
+            const ex = exams.find(e => e.id === id);
+            if(!ex) return;
+
+            document.getElementById('editId').value = ex.id;
+            document.getElementById('subjectIn').value = ex.subject;
+            document.getElementById('dateIn').value = ex.date;
+            document.getElementById('timeIn').value = ex.time;
+            document.getElementById('zoneIn').value = ex.zone;
+            document.getElementById('attendIn').value = ex.attend;
+            document.getElementById('estIn').value = ex.est;
+            document.getElementById('realIn').value = ex.real !== null ? ex.real : "";
+            
+            document.getElementById('btnDelete').style.display = 'block';
+            document.getElementById('modal').classList.add('visible');
+        }
+
+        function saveExam() {
+            const id = document.getElementById('editId').value;
+            const subject = document.getElementById('subjectIn').value;
+            const date = document.getElementById('dateIn').value;
+            const time = document.getElementById('timeIn').value;
+            const zone = document.getElementById('zoneIn').value;
+            const attend = document.getElementById('attendIn').value;
+            const est = document.getElementById('estIn').value;
+            const real = document.getElementById('realIn').value;
+
+            if(!subject || !date || !time) {
+                alert("Completa materia, fecha y hora.");
+                return;
+            }
+
+            const newExam = {
+                id: id ? id : Date.now().toString(),
+                subject, date, time, zone, attend, est,
+                real: real === "" ? null : real
+            };
+
+            if(id) {
+                const idx = exams.findIndex(e => e.id === id);
+                if(idx !== -1) exams[idx] = newExam;
+            } else {
+                exams.push(newExam);
+            }
+
+            saveData();
+            closeModal();
+        }
+
+        function deleteExam() {
+            if(confirm("¿Eliminar este examen?")) {
+                const id = document.getElementById('editId').value;
+                exams = exams.filter(e => e.id !== id);
+                saveData();
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>

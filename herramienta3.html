@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SYS-03: Focus Protocol</title>
+  
+  <!-- Tipografía Corporativa -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- Iconos Vectoriales -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* --- SISTEMA DE DISEÑO --- */
+    :root {
+      --bg-main: #000000;
+      --bg-card: #0a0a0a;
+      --bg-panel: #111111;
+      
+      /* Colores de Estado */
+      --mode-focus: #3b82f6;      /* Azul */
+      --mode-short: #10b981;      /* Verde */
+      --mode-long: #8b5cf6;       /* Violeta */
+      
+      --current-accent: var(--mode-focus);
+      
+      --text-main: #ffffff;
+      --text-muted: #9ca3af;
+      
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.5s ease;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar estilizado */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+
+    /* Fondo Ambiental */
+    .ambient-glow {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 120vw;
+      height: 120vh;
+      background: radial-gradient(circle, var(--current-accent) 0%, transparent 60%);
+      opacity: 0.08;
+      z-index: -1;
+      pointer-events: none;
+      transition: background 0.5s ease;
+    }
+
+    .grid-lines {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+      z-index: -1;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    /* --- HEADER --- */
+    header {
+      height: 60px;
+      padding: 0 1.5rem;
+      flex-shrink: 0; /* No encoger */
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(10px);
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s;
+    }
+    .icon-btn:hover { color: var(--text-main); }
+
+    /* Racha Badge */
+    .streak-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(255,255,255,0.05);
+      padding: 0.3rem 0.8rem;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-family: 'Space Grotesk', monospace;
+    }
+    
+    .streak-badge.pulse {
+      animation: firePulse 1.5s ease-out;
+      border-color: #f59e0b;
+    }
+    
+    @keyframes firePulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+      50% { transform: scale(1.1); box-shadow: 0 0 20px 10px rgba(245, 158, 11, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+
+    /* --- MAIN LAYOUT --- */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center; /* Centrado vertical por defecto */
+      padding: 1rem;
+      width: 100%;
+      max-width: 800px;
+      margin: 0 auto;
+      overflow-y: auto; /* Scroll si es necesario */
+      min-height: 600px; /* Altura mínima para evitar colapso en móviles apaisados */
+    }
+
+    /* En pantallas muy bajitas, alineamos arriba para poder scrollear */
+    @media (max-height: 700px) {
+      main {
+        justify-content: flex-start;
+        padding-top: 2rem;
+      }
+    }
+
+    /* Frase */
+    .quote-container {
+      margin-bottom: 2rem;
+      text-align: center;
+      min-height: 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 1rem;
+    }
+    .quote-text {
+      font-size: 1.1rem;
+      font-weight: 300;
+      color: var(--text-main);
+      transition: opacity 0.5s;
+    }
+
+    /* Tabs de Modo */
+    .mode-tabs {
+      display: flex;
+      background: var(--bg-card);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 3rem;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.8rem;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.3s;
+    }
+
+    .mode-btn.active {
+      background: rgba(255,255,255,0.1);
+      color: var(--text-main);
+      font-weight: 700;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    /* TIMER */
+    .timer-wrapper {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      margin-bottom: 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .timer-svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 0 20px rgba(0,0,0,0.5));
+    }
+
+    .timer-circle-bg {
+      fill: none;
+      stroke: rgba(255,255,255,0.05);
+      stroke-width: 6;
+    }
+
+    .timer-circle-fg {
+      fill: none;
+      stroke: var(--current-accent);
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 880; 
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 1s linear, stroke 0.3s;
+    }
+
+    .time-digits {
+      position: absolute;
+      font-family: 'Space Grotesk', monospace;
+      font-size: 5rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -3px;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    /* CONTROLES PRINCIPALES MEJORADOS */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+      width: 100%;
+    }
+
+    .control-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .control-btn:hover {
+      background: #1a1a1a;
+      border-color: var(--text-main);
+      color: var(--text-main);
+      transform: translateY(-2px);
+    }
+
+    .play-btn {
+      width: 80px;
+      height: 80px;
+      background: var(--text-main); /* Botón sólido */
+      color: black;
+      border: none;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      box-shadow: 0 0 25px rgba(255,255,255,0.15); /* Glow sutil */
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .play-btn:hover {
+      background: var(--current-accent);
+      color: white;
+      box-shadow: 0 0 40px var(--current-accent);
+      transform: scale(1.05);
+    }
+
+    .play-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* PANEL DE CONFIGURACIÓN */
+    .config-panel {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-top: 1rem;
+      display: none; /* Oculto por defecto */
+      animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 20px 50px -10px rgba(0,0,0,0.5);
+    }
+    
+    @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+    .config-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.8rem;
+    }
+    
+    .config-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.2rem;
+    }
+    
+    .config-label {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .time-input {
+      background: black;
+      border: 1px solid var(--border);
+      color: white;
+      padding: 0.6rem;
+      border-radius: 8px;
+      width: 70px;
+      text-align: center;
+      font-family: 'Space Grotesk', monospace;
+      font-size: 1rem;
+    }
+    .time-input:focus { outline:none; border-color: var(--current-accent); }
+
+    .toggle-config-btn {
+      margin-top: auto; /* Empujar al fondo si sobra espacio */
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      padding: 1rem;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    .toggle-config-btn:hover { opacity: 1; color: var(--text-main); }
+
+    /* RESPONSIVE */
+    @media (max-width: 480px) {
+      .timer-wrapper { width: 250px; height: 250px; margin-bottom: 2rem; }
+      .time-digits { font-size: 4rem; }
+      .controls-row { gap: 1rem; }
+      .play-btn { width: 72px; height: 72px; }
+      .control-btn { width: 50px; height: 50px; }
+      .quote-text { font-size: 1rem; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="ambient-glow"></div>
+  <div class="grid-lines"></div>
+
+  <!-- Header -->
+  <header>
+    <a href="index.html" class="brand">
+      <i data-lucide="arrow-left" style="width:20px;"></i>
+      <i data-lucide="zap" style="color:var(--current-accent); width:20px;"></i>
+      <span>SYS-03 FOCUS</span>
+    </a>
+
+    <div class="header-actions">
+      <!-- Racha -->
+      <div class="streak-badge" id="streakBadge" title="Racha de Sesiones">
+        <i data-lucide="flame" style="width:14px; color: #f59e0b;"></i>
+        <span id="streakCount">0</span>
+      </div>
+      
+      <!-- Pantalla Completa -->
+      <button class="icon-btn" onclick="toggleFullScreen()" title="Pantalla Completa">
+        <i data-lucide="maximize" id="fsIcon" style="width:20px;"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main>
+    
+    <!-- Frase Motivacional -->
+    <div class="quote-container">
+      <div class="quote-text" id="quoteText">"Preparando protocolos de enfoque..."</div>
+    </div>
+
+    <!-- Pestañas de Modo -->
+    <div class="mode-tabs">
+      <button class="mode-btn active" onclick="switchMode('focus')">TRABAJO</button>
+      <button class="mode-btn" onclick="switchMode('short')">DESCANSO</button>
+      <button class="mode-btn" onclick="switchMode('long')">LARGO</button>
+    </div>
+
+    <!-- Timer Visual -->
+    <div class="timer-wrapper">
+      <svg class="timer-svg" viewBox="0 0 280 280">
+        <circle class="timer-circle-bg" cx="140" cy="140" r="130"></circle>
+        <circle class="timer-circle-fg" id="timerCircle" cx="140" cy="140" r="130"></circle>
+      </svg>
+      <div class="time-digits" id="timeDisplay">00:00</div>
+    </div>
+
+    <!-- Controles Mejorados -->
+    <div class="controls-row">
+      <!-- Reiniciar (Izquierda) -->
+      <button class="control-btn" onclick="resetTimer()" title="Reiniciar Reloj">
+        <i data-lucide="rotate-ccw" style="width:20px;"></i>
+      </button>
+      
+      <!-- Play/Pause (Centro - Hero) -->
+      <button class="play-btn" onclick="toggleTimer()" id="mainBtn" title="Iniciar/Pausar">
+        <i data-lucide="play" style="fill:currentColor; margin-left:5px; width:32px; height:32px;"></i>
+      </button>
+      
+      <!-- Siguiente/Skip (Derecha) -->
+      <button class="control-btn" onclick="skipPhase()" id="skipBtn" title="Siguiente Fase">
+        <i data-lucide="skip-forward" style="width:20px;"></i>
+      </button>
+    </div>
+
+    <!-- Botón para abrir configuración -->
+    <button class="toggle-config-btn" onclick="toggleConfig()">
+      <i data-lucide="sliders-horizontal" style="width:16px;"></i>
+      PERSONALIZAR CICLO
+    </button>
+
+    <!-- Panel de Configuración -->
+    <div class="config-panel" id="configPanel">
+      <div class="config-header">
+        <h3 style="font-family:'Space Grotesk'; font-size:1rem;">Ajustar Tiempos</h3>
+        <i data-lucide="x" style="cursor:pointer; width:18px;" onclick="toggleConfig()"></i>
+      </div>
+      
+      <div class="config-row">
+        <span class="config-label">Trabajo (min)</span>
+        <input type="number" id="inputFocus" class="time-input" value="15" min="1" max="120">
+      </div>
+      
+      <div class="config-row">
+        <span class="config-label">Descanso Corto (min)</span>
+        <input type="number" id="inputShort" class="time-input" value="3" min="1" max="30">
+      </div>
+
+      <div class="config-row">
+        <span class="config-label">Descanso Largo (min)</span>
+        <input type="number" id="inputLong" class="time-input" value="15" min="1" max="60">
+      </div>
+
+      <button class="mode-btn active" style="width:100%; margin-top:0.5rem; border:1px solid var(--border);" onclick="saveConfig()">
+        GUARDAR CAMBIOS
+      </button>
+    </div>
+
+  </main>
+
+  <script>
+    /* --- INICIALIZACIÓN DE DATOS --- */
+    const quotes = [
+      "La disciplina te lleva donde la motivación no alcanza.",
+      "Concéntrate en ser productivo, no en estar ocupado.",
+      "El momento es ahora. Ejecuta.",
+      "Un bloque a la vez. Construye tu éxito.",
+      "Descansa para recargar, no para renunciar.",
+      "El silencio es la herramienta del genio.",
+      "Domina tu atención, domina tu futuro."
+    ];
+
+    const CONFIG = {
+      focus: 15,
+      short: 3,
+      long: 15
+    };
+    
+    const MODES = {
+      focus: { label: 'TRABAJO', color: '#3b82f6' },
+      short: { label: 'DESCANSO', color: '#10b981' },
+      long:  { label: 'LARGO', color: '#8b5cf6' }
+    };
+
+    let currentMode = 'focus';
+    let totalSeconds = CONFIG.focus * 60;
+    let timeLeft = totalSeconds;
+    let timerInterval = null;
+    let isRunning = false;
+    let streak = parseInt(localStorage.getItem('sys03_streak') || '0');
+
+    // Referencias DOM
+    const display = document.getElementById('timeDisplay');
+    const circle = document.getElementById('timerCircle');
+    const mainBtn = document.getElementById('mainBtn');
+    const root = document.documentElement;
+    const streakEl = document.getElementById('streakCount');
+    const quoteEl = document.getElementById('quoteText');
+    const configPanel = document.getElementById('configPanel');
+
+    // Setup Círculo SVG
+    const radius = 130;
+    const circumference = 2 * Math.PI * radius;
+    circle.style.strokeDasharray = circumference;
+    
+    // Iniciar UI
+    lucide.createIcons();
+    streakEl.textContent = streak;
+    updateDisplay();
+    showNewQuote();
+
+    /* --- LÓGICA DEL CORE --- */
+    
+    function showNewQuote() {
+      const idx = Math.floor(Math.random() * quotes.length);
+      quoteEl.style.opacity = 0;
+      setTimeout(() => {
+        quoteEl.textContent = `"${quotes[idx]}"`;
+        quoteEl.style.opacity = 1;
+      }, 500);
+    }
+
+    function switchMode(mode) {
+      pauseTimer();
+      currentMode = mode;
+      
+      totalSeconds = CONFIG[mode] * 60;
+      timeLeft = totalSeconds;
+      
+      root.style.setProperty('--current-accent', MODES[mode].color);
+      
+      document.querySelectorAll('.mode-btn').forEach((btn, index) => {
+        const modes = ['focus', 'short', 'long'];
+        if(modes[index] === mode) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+
+      updateDisplay();
+      updateCircle(100);
+      showNewQuote();
+    }
+
+    function toggleTimer() {
+      if(isRunning) pauseTimer();
+      else startTimer();
+    }
+
+    function startTimer() {
+      if(isRunning) return;
+      isRunning = true;
+      mainBtn.innerHTML = `<i data-lucide="pause" style="fill:currentColor; width:32px; height:32px;"></i>`;
+      lucide.createIcons();
+      
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        updateDisplay();
+        
+        const percent = (timeLeft / totalSeconds) * 100;
+        updateCircle(percent);
+
+        if(timeLeft <= 0) handleComplete();
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      isRunning = false;
+      clearInterval(timerInterval);
+      mainBtn.innerHTML = `<i data-lucide="play" style="fill:currentColor; margin-left:5px; width:32px; height:32px;"></i>`;
+      lucide.createIcons();
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      timeLeft = totalSeconds;
+      updateDisplay();
+      updateCircle(100);
+    }
+
+    function updateDisplay() {
+      const m = Math.floor(timeLeft / 60);
+      const s = timeLeft % 60;
+      display.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      document.title = `${display.textContent} - ${MODES[currentMode].label}`;
+    }
+
+    function updateCircle(percent) {
+      const offset = circumference - (percent / 100) * circumference;
+      circle.style.strokeDashoffset = offset;
+    }
+
+    function skipPhase() {
+      pauseTimer();
+      // Lógica de "Siguiente": 
+      // Si es Trabajo -> Descanso Corto
+      // Si es Descanso -> Trabajo
+      if (currentMode === 'focus') {
+        switchMode('short');
+      } else {
+        switchMode('focus');
+      }
+    }
+
+    function handleComplete() {
+      pauseTimer();
+      playNotification();
+      
+      if(currentMode === 'focus') {
+        streak++;
+        streakEl.textContent = streak;
+        localStorage.setItem('sys03_streak', streak);
+        
+        // Animación Racha
+        const badge = document.getElementById('streakBadge');
+        badge.classList.add('pulse');
+        setTimeout(() => badge.classList.remove('pulse'), 1500);
+
+        // Notificar y cambiar
+        // Usamos un pequeño delay para que la UI termine de actualizarse
+        setTimeout(() => {
+          switchMode('short');
+        }, 500);
+      } else {
+        setTimeout(() => {
+          switchMode('focus');
+        }, 500);
+      }
+    }
+
+    /* --- CONFIGURACIÓN --- */
+    
+    function toggleConfig() {
+      if(configPanel.style.display === 'block') {
+        configPanel.style.display = 'none';
+      } else {
+        configPanel.style.display = 'block';
+        document.getElementById('inputFocus').value = CONFIG.focus;
+        document.getElementById('inputShort').value = CONFIG.short;
+        document.getElementById('inputLong').value = CONFIG.long;
+        // Scroll hacia el panel si es necesario en móviles
+        setTimeout(() => configPanel.scrollIntoView({behavior: "smooth"}), 100);
+      }
+    }
+
+    function saveConfig() {
+      const f = parseInt(document.getElementById('inputFocus').value);
+      const s = parseInt(document.getElementById('inputShort').value);
+      const l = parseInt(document.getElementById('inputLong').value);
+      
+      if(f > 0) CONFIG.focus = f;
+      if(s > 0) CONFIG.short = s;
+      if(l > 0) CONFIG.long = l;
+      
+      switchMode(currentMode); // Recargar con nuevos tiempos
+      toggleConfig();
+    }
+
+    /* --- UTILIDADES --- */
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+          console.log(`Error al activar pantalla completa: ${err.message}`);
+        });
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+
+    // Audio Básico (Beep sutil para fin de ciclo)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playNotification() {
+      if(audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1046.5, audioCtx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.5);
+    }
+  </script>
+</body>
+</html>

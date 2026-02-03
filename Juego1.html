@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Auditoría Contable v3.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Agregamos la librería para generar PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@400;700;900&display=swap');
+
+        :root {
+            --neon-green: rgb(0, 255, 208);
+            --neon-red: #f00;
+            --neon-blue: #00f3ff;
+            --neon-yellow: #ffeb3b;
+            --bg-color: #050505;
+            --panel-bg: rgba(10, 20, 10, 0.95);
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: var(--bg-color);
+            color: var(--neon-green);
+            overflow-x: hidden;
+            background-image: 
+                linear-gradient(rgba(0, 255, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 0, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        /* --- Efectos Visuales Avanzados --- */
+        .crt-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .glow-text { text-shadow: 0 0 5px var(--neon-green), 0 0 10px var(--neon-green); }
+        .text-red-glow { text-shadow: 0 0 5px var(--neon-red), 0 0 10px var(--neon-red); }
+
+        /* Botones Profesionales */
+        .cyber-btn {
+            background: rgba(0, 20, 0, 0.6);
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s ease;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+            cursor: pointer;
+        }
+
+        .cyber-btn:hover:not(:disabled) {
+            background: var(--neon-green);
+            color: black;
+            box-shadow: 0 0 20px var(--neon-green);
+            transform: translateY(-2px);
+        }
+
+        .cyber-btn:active:not(:disabled) { transform: translateY(1px); }
+
+        .cyber-btn:disabled {
+            border-color: #333;
+            color: #555;
+            background: rgba(0,0,0,0.8);
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        /* Input Estilo Hacker */
+        .cyber-input {
+            background: rgba(0, 10, 0, 0.8);
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            font-family: 'JetBrains Mono', monospace;
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            outline: none;
+            box-shadow: inset 0 0 10px rgba(0,255,0,0.1);
+        }
+        .cyber-input:focus {
+            box-shadow: 0 0 15px rgba(0,255,0,0.3);
+            background: rgba(0, 20, 0, 0.9);
+        }
+
+        /* Botones de Nivel */
+        .level-btn {
+            height: 100px;
+            border: 1px solid #333;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .level-btn.unlocked {
+            border-color: var(--neon-green);
+            color: var(--neon-green);
+            cursor: pointer;
+        }
+        .level-btn.unlocked:hover {
+            background: rgba(0, 255, 0, 0.1);
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+            transform: scale(1.02);
+        }
+        .level-btn.locked {
+            border-color: #333;
+            color: #444;
+            background: repeating-linear-gradient(45deg, #050505, #050505 10px, #0a0a0a 10px, #0a0a0a 20px);
+        }
+
+        /* Contenedor Principal */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(5px);
+            border: 1px solid #333;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        }
+
+        /* Animaciones */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in { animation: slideIn 0.4s ease-out forwards; }
+        
+        .hidden { display: none !important; }
+
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen w-screen selection:bg-green-500 selection:text-black p-4">
+
+    <div class="crt-overlay"></div>
+
+    <!-- UI: Pantalla de Login (NUEVO) -->
+    <div id="login-screen" class="glass-panel p-8 md:p-10 max-w-xl w-full text-center z-10 relative border-t-4 border-blue-500">
+        <h2 class="text-2xl font-bold mb-6 font-[Orbitron] glow-text tracking-widest">IDENTIFICACIÓN DE USUARIO</h2>
+        <p class="text-xs text-gray-400 mb-6 font-mono">INGRESE CREDENCIALES PARA ACCEDER AL SISTEMA LOCAL</p>
+        
+        <div class="mb-8 text-left">
+            <label class="text-xs text-green-600 block mb-2">> NOMBRE_OPERADOR:</label>
+            <input type="text" id="username-input" class="cyber-input" placeholder="INGRESE SU NOMBRE..." autocomplete="off">
+        </div>
+
+        <button onclick="game.login()" class="cyber-btn w-full py-4 text-xl font-bold">ACCEDER AL SISTEMA</button>
+    </div>
+
+    <!-- UI: Pantalla de Inicio (Modificada para estar oculta al inicio) -->
+    <div id="start-screen" class="hidden glass-panel p-8 md:p-10 max-w-2xl w-full text-center z-10 relative border-t-4 border-green-500">
+        <h1 class="text-4xl md:text-6xl font-bold mb-2 font-[Orbitron] glow-text tracking-tighter">CONTAPRO</h1>
+        <div class="h-px w-full bg-green-900 my-4"></div>
+        <p class="text-xs md:text-sm text-green-400 mb-8 tracking-widest">SISTEMA DE CLASIFICACIÓN CONTABLE</p>
+        
+        <div class="grid grid-cols-2 gap-4 text-left text-xs text-gray-400 mb-8 font-mono border border-gray-800 p-4">
+            <div>> OPERADOR:</div><div id="display-username" class="text-right text-blue-400">---</div>
+            <div>> ESTADO LOCAL:</div><div id="save-status" class="text-right text-blue-400">VERIFICANDO...</div>
+            <div>> SEGURIDAD:</div><div class="text-right text-green-500">ACTIVO</div>
+        </div>
+
+        <button onclick="game.goToLevelSelect()" class="cyber-btn w-full py-4 text-xl font-bold">INICIAR MISIÓN</button>
+    </div>
+
+    <!-- UI: Selección de Niveles -->
+    <div id="level-select-ui" class="hidden glass-panel p-6 md:p-8 w-full max-w-4xl z-10 relative border-t-4 border-blue-500">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl md:text-3xl font-[Orbitron] text-blue-400">SELECCIÓN DE MISIÓN</h2>
+            <div class="text-xs text-gray-400 font-mono">USUARIO: <span id="menu-username">ADMIN</span></div>
+        </div>
+
+        <div id="levels-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <!-- Botones generados por JS -->
+        </div>
+
+        <button onclick="location.reload()" class="text-xs text-gray-500 hover:text-white underline w-full text-center mt-4">CERRAR SESIÓN</button>
+    </div>
+
+    <!-- UI: Juego Principal -->
+    <div id="game-ui" class="hidden flex-col w-full max-w-5xl h-full md:h-auto z-10">
+        
+        <!-- Header: Stats -->
+        <div class="flex justify-between items-center mb-6 glass-panel p-4 border-b-2 border-green-500">
+            <div class="flex items-center gap-4">
+                <button onclick="game.goToLevelSelect()" class="cyber-btn px-3 py-1 text-xs border-none bg-gray-900 hover:bg-gray-800">
+                    < ATRÁS
+                </button>
+                <div class="h-8 w-px bg-green-800"></div>
+                <div class="text-right">
+                    <div class="text-xs text-gray-500">NIVEL</div>
+                    <div class="text-2xl font-bold font-[Orbitron]" id="level-display">01</div>
+                </div>
+            </div>
+
+            <div class="text-right">
+                <div class="text-xs text-gray-500">INTEGRIDAD</div>
+                <div class="w-24 md:w-32 h-2 bg-gray-900 mt-1 border border-gray-700">
+                    <div id="health-bar" class="h-full bg-green-500 transition-all duration-300" style="width: 100%"></div>
+                </div>
+            </div>
+            
+            <div class="text-right hidden md:block">
+                <div class="text-xs text-gray-500">SCORE</div>
+                <div class="text-xl font-bold text-green-400 font-[Orbitron]" id="score-display">0000</div>
+            </div>
+        </div>
+
+        <!-- Área Principal -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+            
+            <!-- Columna Izquierda: La Cuenta -->
+            <div class="md:col-span-12 glass-panel p-8 md:p-12 text-center border border-green-500/30 relative overflow-hidden group">
+                <div class="absolute top-0 left-0 bg-green-500 text-black text-xs font-bold px-2 py-1">DATOS ENTRANTES</div>
+                
+                <div class="mb-2 text-green-600 text-sm tracking-[0.2em] uppercase" id="phase-indicator">FASE 1: CLASIFICACIÓN</div>
+                <h2 id="account-name" class="text-2xl md:text-5xl font-bold text-white mb-6 break-words animate-slide-in font-[Orbitron]">---</h2>
+                
+                <!-- Feedback Overlay -->
+                <div id="feedback-overlay" class="absolute inset-0 flex items-center justify-center bg-black/80 hidden z-20 backdrop-blur-sm">
+                    <h3 id="feedback-text" class="text-4xl md:text-6xl font-bold font-[Orbitron] transform -rotate-6 border-4 border-current px-8 py-4">CORRECTO</h3>
+                </div>
+            </div>
+
+            <!-- Columna Central: Opciones -->
+            <div class="md:col-span-12">
+                <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Botones generados dinámicamente -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Score Móvil -->
+        <div class="md:hidden text-center mt-4 text-gray-500 font-mono text-xs">
+            PUNTUACIÓN ACTUAL: <span id="mobile-score">0</span>
+        </div>
+    </div>
+
+    <!-- UI: Fin del Nivel / Juego -->
+    <div id="end-screen" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4 backdrop-blur-md">
+        <h1 id="end-title" class="text-4xl md:text-6xl mb-2 font-[Orbitron] text-center glow-text">MISIÓN CUMPLIDA</h1>
+        <div class="text-xl mb-8 text-gray-400 font-mono text-center" id="end-subtitle">NIVEL COMPLETADO</div>
+        
+        <div class="glass-panel p-8 w-full max-w-md border border-green-500 mb-8">
+            <div class="flex justify-between mb-4 border-b border-gray-800 pb-2">
+                <span>SCORE NIVEL:</span>
+                <span id="end-score" class="text-white font-bold">0</span>
+            </div>
+            <div class="text-center text-xs text-green-400" id="unlock-msg">PROGRESO GUARDADO CORRECTAMENTE</div>
+        </div>
+
+        <div class="flex flex-col gap-4 w-full max-w-xs">
+            <!-- Botón de Reporte (NUEVO) -->
+            <button onclick="game.downloadReport()" class="cyber-btn py-3 font-bold text-sm bg-blue-900/40 border-blue-500 text-blue-300 hover:bg-blue-800">
+                📄 DESCARGAR REPORTE
+            </button>
+            
+            <button id="next-level-btn" onclick="game.startNextLevel()" class="cyber-btn py-4 font-bold text-lg hidden">SIGUIENTE NIVEL >></button>
+            <button onclick="game.goToLevelSelect()" class="cyber-btn py-3 font-bold text-sm bg-gray-900 border-gray-600 text-gray-300">VOLVER AL MENÚ</button>
+        </div>
+    </div>
+
+    <script>
+        // =================================================================
+        //  BASE DE DATOS COMPLETA (8 NIVELES)
+        // =================================================================
+        const levelsData = {
+            1: [
+                {name: "Bancos", category: "ACTIVO CORRIENTE", nature: "DEUDOR"},
+                {name: "Caja Chica", category: "ACTIVO CORRIENTE", nature: "DEUDOR"},
+                {name: "Clientes", category: "ACTIVO CORRIENTE", nature: "DEUDOR"},
+                {name: "Proveedores", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "IVA por Pagar", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Mercaderías", category: "ACTIVO CORRIENTE", nature: "DEUDOR"}
+            ],
+            2: [
+                {name: "Documentos por Cobrar", category: "ACTIVO CORRIENTE", nature: "DEUDOR"},
+                {name: "Documentos por Pagar", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Deudores", category: "ACTIVO CORRIENTE", nature: "DEUDOR"},
+                {name: "ISR por Pagar", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Anticipo sobre Compras", category: "ACTIVO CORRIENTE", nature: "DEUDOR"},
+                {name: "Anticipo sobre Ventas", category: "PASIVO CORRIENTE", nature: "ACREEDOR"}
+            ],
+            3: [
+                {name: "Inmuebles", category: "ACTIVO NO CORRIENTE", nature: "DEUDOR"},
+                {name: "Equipo de Computación", category: "ACTIVO NO CORRIENTE", nature: "DEUDOR"},
+                {name: "Vehículos de Reparto", category: "ACTIVO NO CORRIENTE", nature: "DEUDOR"},
+                {name: "Préstamos Bancarios a L.P.", category: "PASIVO NO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Hipotecas a Largo Plazo", category: "PASIVO NO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Derecho de Llave", category: "ACTIVO NO CORRIENTE", nature: "DEUDOR"}
+            ],
+            4: [
+                {name: "Alquileres Pagados por Anticipado", category: "ACTIVO CORRIENTE", nature: "DEUDOR"},
+                {name: "Seguros pagados por anticipado", category: "ACTIVO CORRIENTE", nature: "DEUDOR"},
+                {name: "Comisiones Cobradas por Anticipado", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Alquileres cobrados por anticipado", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Cristalería", category: "ACTIVO NO CORRIENTE", nature: "DEUDOR"},
+                {name: "Mobiliario y equipo", category: "ACTIVO NO CORRIENTE", nature: "DEUDOR"}
+            ],
+            5: [
+                {name: "Acreedores no comerciales", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "IGSS por Pagar", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "IUSI por pagar", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Reserva para Indemnizaciones", category: "PASIVO NO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Acreedores a Largo Plazo", category: "PASIVO NO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Gastos de Organización", category: "ACTIVO NO CORRIENTE", nature: "DEUDOR"}
+            ],
+            6: [
+                {name: "Sueldos por pagar", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Prestaciones laborales por pagar", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Comisiones percibidas no devengadas", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Acreedores comerciales", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Material de empaque", category: "ACTIVO CORRIENTE", nature: "DEUDOR"},
+                {name: "Papelería y útiles", category: "ACTIVO CORRIENTE", nature: "DEUDOR"}
+            ],
+            7: [
+                {name: "ISR Retenido por pagar sobre compras", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "ISR Retenido por pagar sobre factura Especial", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "ISR Retenido por pagar sobre Renta capital", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Valores mobiliarios a largo plazo", category: "ACTIVO NO CORRIENTE", nature: "DEUDOR"},
+                {name: "Hipotecas a corto plazo", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Préstamos bancarios a largo plazo", category: "PASIVO NO CORRIENTE", nature: "ACREEDOR"}
+            ],
+            8: [
+                {name: "Deudores comerciales", category: "ACTIVO CORRIENTE", nature: "DEUDOR"},
+                {name: "Material de empaque (existencia)", category: "ACTIVO CORRIENTE", nature: "DEUDOR"},
+                {name: "Préstamos bancarios a corto plazo", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Deudores no comerciales", category: "ACTIVO CORRIENTE", nature: "DEUDOR"},
+                {name: "Comisiones por pagar", category: "PASIVO CORRIENTE", nature: "ACREEDOR"},
+                {name: "Intereses por cobrar", category: "ACTIVO CORRIENTE", nature: "DEUDOR"}
+            ]
+        };
+
+        // ==========================================
+        //  AUDIO SYSTEM
+        // ==========================================
+        class AudioSys {
+            constructor() {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.enabled = true;
+            }
+            playTone(freq, type, duration) {
+                if (!this.enabled || this.ctx.state === 'suspended') this.ctx.resume();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+            playHover() { this.playTone(400, 'sine', 0.05); }
+            playClick() { this.playTone(800, 'square', 0.1); }
+            playSuccess() { this.playTone(600, 'sine', 0.1); setTimeout(() => this.playTone(1200, 'sine', 0.2), 100); }
+            playError() { this.playTone(150, 'sawtooth', 0.3); setTimeout(() => this.playTone(100, 'sawtooth', 0.3), 150); }
+        }
+
+        // ==========================================
+        //  GAME ENGINE
+        // ==========================================
+        class AccountingGame {
+            constructor(db) {
+                this.db = db;
+                this.audio = new AudioSys();
+                this.maxLevels = 8;
+                
+                // NUEVO: Estado del Usuario
+                this.username = '';
+                this.mistakes = []; // Para guardar errores del nivel actual
+                
+                // ESTADO INICIAL
+                this.progress = this.loadProgress();
+                
+                this.state = {
+                    currentLevel: 1,
+                    score: 0,
+                    health: 100,
+                    queue: [],
+                    currentCard: null,
+                    phase: 'category',
+                    combo: 0
+                };
+
+                // UI References
+                this.ui = {
+                    login: document.getElementById('login-screen'), // NUEVO
+                    start: document.getElementById('start-screen'),
+                    levelSelect: document.getElementById('level-select-ui'),
+                    game: document.getElementById('game-ui'),
+                    end: document.getElementById('end-screen'),
+                    levelsGrid: document.getElementById('levels-grid'),
+                    
+                    // Game Elements
+                    levelDisplay: document.getElementById('level-display'),
+                    scoreDisplay: document.getElementById('score-display'),
+                    mobileScore: document.getElementById('mobile-score'),
+                    healthBar: document.getElementById('health-bar'),
+                    accountName: document.getElementById('account-name'),
+                    optionsGrid: document.getElementById('options-grid'),
+                    phaseIndicator: document.getElementById('phase-indicator'),
+                    overlay: document.getElementById('feedback-overlay'),
+                    feedbackText: document.getElementById('feedback-text'),
+                    
+                    // End Elements
+                    endTitle: document.getElementById('end-title'),
+                    endSubtitle: document.getElementById('end-subtitle'),
+                    endScore: document.getElementById('end-score'),
+                    nextLevelBtn: document.getElementById('next-level-btn'),
+                    saveStatus: document.getElementById('save-status'),
+                    displayUsername: document.getElementById('display-username'), // NUEVO
+                    menuUsername: document.getElementById('menu-username') // NUEVO
+                };
+
+                this.CONSTANTS = {
+                    CATEGORIES: ["ACTIVO CORRIENTE", "ACTIVO NO CORRIENTE", "PASIVO CORRIENTE", "PASIVO NO CORRIENTE"],
+                    NATURES: ["DEUDOR", "ACREEDOR"]
+                };
+
+                // Iniciar chequeando login
+                this.checkLogin();
+            }
+
+            // --- NUEVO: SISTEMA DE LOGIN Y REPORTE ---
+            checkLogin() {
+                const savedUser = localStorage.getItem('contapro_username');
+                if (savedUser) {
+                    document.getElementById('username-input').value = savedUser;
+                }
+                // No auto-login, obligamos a ver la pantalla para confirmar
+            }
+
+            login() {
+                const input = document.getElementById('username-input');
+                const name = input.value.trim();
+                
+                if (name.length < 3) {
+                    alert("Por favor ingrese un nombre válido (min 3 caracteres).");
+                    return;
+                }
+
+                this.username = name;
+                localStorage.setItem('contapro_username', this.username);
+                
+                // Actualizar UI con nombre
+                this.ui.displayUsername.innerText = this.username;
+                this.ui.menuUsername.innerText = this.username;
+
+                // Transición
+                this.ui.login.classList.add('hidden');
+                this.ui.start.classList.remove('hidden');
+                this.updateSaveStatus();
+                this.audio.playSuccess();
+            }
+
+            async downloadReport() {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                // Configuración de Fuente (estilo terminal)
+                doc.setFont("courier", "bold");
+                
+                // Encabezado
+                doc.setFontSize(22);
+                doc.text("CONTAPRO - REPORTE DE RENDIMIENTO", 105, 20, null, null, "center");
+                doc.setLineWidth(0.5);
+                doc.line(20, 25, 190, 25);
+
+                // Datos del Usuario (Título Específico Solicitado)
+                doc.setFontSize(14);
+                doc.text(`Reporte de cuenta Pro ${this.username}`, 20, 40);
+                
+                // Detalles de la Sesión
+                doc.setFontSize(12);
+                doc.setFont("courier", "normal");
+                doc.text(`Nivel Auditado: ${this.state.currentLevel}`, 20, 55);
+                doc.text(`Puntuación Final: ${this.state.score} puntos`, 20, 65);
+                doc.text(`Fecha: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}`, 20, 75);
+
+                // Barra de Estado
+                doc.text("Integridad del Sistema:", 20, 90);
+                const barWidth = (this.state.health / 100) * 100;
+                doc.setFillColor(this.state.health > 30 ? 0 : 255, this.state.health > 30 ? 255 : 0, 0);
+                doc.rect(80, 85, barWidth, 5, 'F');
+                doc.rect(80, 85, 100, 5, 'S'); // Borde
+                doc.text(`${Math.max(0, parseInt(this.state.health))}%`, 185, 90);
+
+                // Resumen de Errores
+                doc.setFont("courier", "bold");
+                doc.text("RESUMEN DE FALLOS DETECTADOS:", 20, 110);
+                doc.line(20, 112, 100, 112);
+                
+                doc.setFont("courier", "normal");
+                if (this.mistakes.length === 0) {
+                    doc.setTextColor(0, 150, 0);
+                    doc.text(">> SIN ERRORES REGISTRADOS. EJECUCIÓN PERFECTA.", 25, 125);
+                } else {
+                    let yPos = 125;
+                    this.mistakes.forEach((mistake, index) => {
+                        doc.setTextColor(200, 0, 0);
+                        doc.text(`[!] Fallo en: ${mistake.card}`, 25, yPos);
+                        doc.setTextColor(0, 0, 0);
+                        doc.setFontSize(10);
+                        doc.text(`    Correcto era: ${mistake.correct}`, 25, yPos + 5);
+                        doc.setFontSize(12);
+                        yPos += 15;
+                        
+                        // Nueva página si es muy largo
+                        if (yPos > 270) {
+                            doc.addPage();
+                            yPos = 20;
+                        }
+                    });
+                }
+
+                // Footer
+                doc.setFontSize(10);
+                doc.setTextColor(100);
+                doc.text("Generado por Sistema CONTAPRO v3.0 - LocalHost Secure Node", 105, 285, null, null, "center");
+
+                // Guardar
+                doc.save(`Reporte_ContaPro_${this.username.replace(/\s+/g, '_')}_Nivel${this.state.currentLevel}.pdf`);
+            }
+            // ---------------------------------------------
+
+            // --- PERSISTENCE ---
+            loadProgress() {
+                const saved = localStorage.getItem('accountingGame_v3');
+                if (saved) {
+                    return JSON.parse(saved);
+                }
+                return { unlocked: 1, highScore: 0 };
+            }
+
+            saveProgress() {
+                localStorage.setItem('accountingGame_v3', JSON.stringify(this.progress));
+                this.updateSaveStatus();
+            }
+
+            updateSaveStatus() {
+                if (this.ui.saveStatus) {
+                    this.ui.saveStatus.innerText = "DATA LOCAL";
+                    this.ui.saveStatus.className = "text-right text-green-500";
+                }
+            }
+
+            // --- NAVIGATION ---
+            goToLevelSelect() {
+                this.audio.ctx.resume();
+                this.hideAll();
+                this.ui.levelSelect.classList.remove('hidden');
+                this.renderLevelGrid();
+            }
+
+            renderLevelGrid() {
+                this.ui.levelsGrid.innerHTML = '';
+                for (let i = 1; i <= this.maxLevels; i++) {
+                    const isUnlocked = i <= this.progress.unlocked;
+                    const btn = document.createElement('div');
+                    
+                    // Estilos
+                    let classes = "level-btn ";
+                    classes += isUnlocked ? "unlocked" : "locked";
+                    btn.className = classes;
+
+                    // Contenido
+                    const title = document.createElement('div');
+                    title.className = "text-xl font-bold font-[Orbitron] mb-1";
+                    title.innerText = `NIVEL ${i.toString().padStart(2,'0')}`;
+
+                    const status = document.createElement('div');
+                    status.className = "text-xs font-mono";
+                    status.innerText = isUnlocked ? (i === this.progress.unlocked ? "DISPONIBLE" : "COMPLETADO") : "BLOQUEADO";
+                    if (isUnlocked) status.classList.add('text-green-500');
+
+                    if (!isUnlocked) {
+                        const lock = document.createElement('div');
+                        lock.innerText = "🔒";
+                        lock.className = "text-2xl mb-2 opacity-50";
+                        btn.appendChild(lock);
+                    }
+
+                    btn.appendChild(title);
+                    btn.appendChild(status);
+
+                    // Evento
+                    if (isUnlocked) {
+                        btn.onclick = () => {
+                            this.audio.playClick();
+                            this.startLevel(i);
+                        };
+                    }
+
+                    this.ui.levelsGrid.appendChild(btn);
+                }
+            }
+
+            hideAll() {
+                this.ui.login.classList.add('hidden'); // Ocultar login tambien
+                this.ui.start.classList.add('hidden');
+                this.ui.levelSelect.classList.add('hidden');
+                this.ui.game.classList.add('hidden');
+                this.ui.end.classList.add('hidden');
+            }
+
+            // --- GAMEPLAY ---
+            startLevel(level) {
+                this.hideAll();
+                this.ui.game.classList.remove('hidden');
+                this.ui.game.classList.add('flex');
+
+                this.state.currentLevel = level;
+                this.state.score = 0;
+                this.state.health = 100;
+                this.state.combo = 0;
+                
+                // Reiniciar errores
+                this.mistakes = [];
+
+                // Load Data
+                this.state.queue = [...this.db[level]];
+                // Shuffle
+                for (let i = this.state.queue.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.state.queue[i], this.state.queue[j]] = [this.state.queue[j], this.state.queue[i]];
+                }
+
+                this.updateHUD();
+                this.nextCard();
+            }
+
+            startNextLevel() {
+                const next = this.state.currentLevel + 1;
+                if (next <= this.maxLevels) {
+                    this.startLevel(next);
+                } else {
+                    this.goToLevelSelect(); // Ya acabó el juego
+                }
+            }
+
+            nextCard() {
+                if (this.state.queue.length === 0) {
+                    this.finishLevel(true);
+                    return;
+                }
+
+                this.state.currentCard = this.state.queue.pop();
+                this.setPhase('category');
+                
+                // Animación
+                this.ui.accountName.classList.remove('animate-slide-in');
+                void this.ui.accountName.offsetWidth; 
+                this.ui.accountName.classList.add('animate-slide-in');
+            }
+
+            setPhase(phase) {
+                this.state.phase = phase;
+                this.ui.accountName.innerText = this.state.currentCard.name;
+                this.ui.optionsGrid.innerHTML = '';
+
+                if (phase === 'category') {
+                    this.ui.phaseIndicator.innerText = "FASE 1: CLASIFICACIÓN";
+                    this.ui.phaseIndicator.className = "mb-2 text-green-600 text-sm tracking-[0.2em] uppercase";
+                    this.generateButtons(this.CONSTANTS.CATEGORIES);
+                } else {
+                    this.ui.phaseIndicator.innerText = "FASE 2: NATURALEZA";
+                    this.ui.phaseIndicator.className = "mb-2 text-blue-400 text-sm tracking-[0.2em] uppercase font-bold";
+                    this.generateButtons(this.CONSTANTS.NATURES);
+                }
+            }
+
+            generateButtons(opts) {
+                opts.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.innerText = opt;
+                    btn.className = "cyber-btn py-6 text-sm md:text-lg font-bold w-full";
+                    btn.onmouseenter = () => this.audio.playHover();
+                    btn.onclick = () => {
+                        this.audio.playClick();
+                        this.checkAnswer(opt);
+                    };
+                    this.ui.optionsGrid.appendChild(btn);
+                });
+            }
+
+            checkAnswer(input) {
+                const target = this.state.phase === 'category' 
+                    ? this.state.currentCard.category 
+                    : this.state.currentCard.nature;
+
+                if (input.toUpperCase() === target.toUpperCase()) {
+                    this.handleSuccess();
+                } else {
+                    this.handleFail(target);
+                }
+            }
+
+            handleSuccess() {
+                this.state.combo++;
+                this.state.score += (100 + (this.state.combo * 10));
+                this.updateHUD();
+                this.audio.playSuccess();
+
+                if (this.state.phase === 'category') {
+                    this.setPhase('nature');
+                } else {
+                    this.showFeedback("CORRECTO", 'green');
+                    setTimeout(() => this.nextCard(), 800);
+                }
+            }
+
+            handleFail(correct) {
+                this.state.combo = 0;
+                this.state.score -= 50;
+                this.state.health -= 20;
+                
+                // REGISTRAR ERROR PARA REPORTE
+                this.mistakes.push({
+                    card: this.state.currentCard.name,
+                    phase: this.state.phase,
+                    correct: correct
+                });
+
+                this.updateHUD();
+                this.audio.playError();
+                this.showFeedback("ERROR", 'red');
+
+                if (this.state.health <= 0) {
+                    this.finishLevel(false);
+                }
+            }
+
+            showFeedback(text, color) {
+                this.ui.feedbackText.innerText = text;
+                this.ui.feedbackText.style.color = color === 'green' ? '#0f0' : '#f00';
+                this.ui.feedbackText.style.borderColor = color === 'green' ? '#0f0' : '#f00';
+                this.ui.overlay.classList.remove('hidden');
+                setTimeout(() => this.ui.overlay.classList.add('hidden'), 800);
+            }
+
+            updateHUD() {
+                this.ui.levelDisplay.innerText = this.state.currentLevel.toString().padStart(2, '0');
+                this.ui.scoreDisplay.innerText = this.state.score.toString().padStart(5, '0');
+                this.ui.mobileScore.innerText = this.state.score;
+                
+                this.ui.healthBar.style.width = `${Math.max(0, this.state.health)}%`;
+                if (this.state.health < 30) {
+                    this.ui.healthBar.classList.add('bg-red-600', 'animate-pulse');
+                    this.ui.healthBar.classList.remove('bg-green-500');
+                } else {
+                    this.ui.healthBar.classList.add('bg-green-500');
+                    this.ui.healthBar.classList.remove('bg-red-600', 'animate-pulse');
+                }
+            }
+
+            finishLevel(win) {
+                this.hideAll();
+                this.ui.end.classList.remove('hidden');
+                this.ui.end.classList.add('flex');
+                
+                this.ui.endScore.innerText = this.state.score;
+
+                if (win) {
+                    this.ui.endTitle.innerText = "NIVEL SUPERADO";
+                    this.ui.endTitle.classList.remove('text-red-500');
+                    this.ui.endTitle.classList.add('glow-text');
+                    this.ui.endSubtitle.innerText = "DATOS ASEGURADOS";
+                    
+                    // Logic de desbloqueo
+                    if (this.state.currentLevel === this.progress.unlocked && this.state.currentLevel < this.maxLevels) {
+                        this.progress.unlocked++;
+                        this.saveProgress();
+                        document.getElementById('unlock-msg').innerText = "NUEVO NIVEL DESBLOQUEADO";
+                    } else {
+                         document.getElementById('unlock-msg').innerText = "PROGRESO GUARDADO";
+                    }
+
+                    // Botón Siguiente
+                    if (this.state.currentLevel < this.maxLevels) {
+                        this.ui.nextLevelBtn.classList.remove('hidden');
+                    } else {
+                        this.ui.nextLevelBtn.classList.add('hidden'); // Juego terminado
+                        this.ui.endSubtitle.innerText = "¡JUEGO COMPLETADO!";
+                    }
+
+                } else {
+                    this.ui.endTitle.innerText = "FALLO DE SISTEMA";
+                    this.ui.endTitle.classList.add('text-red-500', 'text-red-glow');
+                    this.ui.endTitle.classList.remove('glow-text');
+                    this.ui.endSubtitle.innerText = "INTEGRIDAD COMPROMETIDA";
+                    this.ui.nextLevelBtn.classList.add('hidden');
+                    document.getElementById('unlock-msg').innerText = "INTENTA DE NUEVO PARA AVANZAR";
+                }
+            }
+        }
+
+        // Init
+        const game = new AccountingGame(levelsData);
+
+    </script>
+</body>
+</html>

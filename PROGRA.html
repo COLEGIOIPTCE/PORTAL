@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Programa Oficial Asamblea PAE 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        /* IMPORTANTE: Usamos Arial como base, pero con ajustes de CSS para que se vea 'Premium' */
+        body {
+            background-color: #222;
+            font-family: 'Arial', 'Helvetica Neue', Helvetica, sans-serif;
+            color: #111;
+        }
+
+        /* HOJA OFICIO */
+        .page-container {
+            width: 8.5in;
+            background: white;
+            margin: 30px auto;
+            /* Padding reducido en los lados para aprovechar el ancho */
+            /* Top: 0.6in, Right: 0.5in, Bottom: 0.5in, Left: 0.5in */
+            padding: 0.6in 0.5in 0.5in 0.5in; 
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        /* ENCABEZADO DE LUJO */
+        .header-container {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 4px double #000; /* Doble línea clásica */
+            padding-bottom: 15px;
+        }
+
+        .main-title {
+            font-weight: 900;
+            text-transform: uppercase;
+            font-size: 24pt; /* Un poco más grande para llenar espacio */
+            letter-spacing: 2px;
+            margin: 0;
+            line-height: 1.1;
+            color: #000;
+        }
+
+        .sub-title {
+            font-size: 12pt; 
+            margin-top: 8px; 
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #333;
+        }
+
+        /* INFO BOX MINIMALISTA - AHORA MÁS ANCHO */
+        .info-grid {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 5px 20px; /* Más espacio entre etiqueta y valor */
+            font-size: 10.5pt;
+            margin-top: 15px;
+            text-align: left;
+            border: 1px solid #ddd;
+            padding: 12px 20px;
+            background-color: #fbfbfb;
+            width: 100%; /* Asegura ancho total */
+            box-sizing: border-box;
+        }
+
+        .info-label { font-weight: 700; color: #444; text-transform: uppercase; font-size: 8.5pt; letter-spacing: 0.5px;}
+        .info-value { font-weight: 400; color: #000; }
+
+        /* SEPARADORES DE SECCIÓN */
+        .section-separator {
+            display: flex;
+            align-items: center;
+            color: #000;
+            text-transform: uppercase;
+            font-weight: 900;
+            font-size: 13pt;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+
+        /* Línea decorativa al lado del título de sección */
+        .section-separator::after {
+            content: "";
+            flex: 1;
+            height: 2px;
+            background: #000;
+            margin-left: 15px;
+        }
+
+        /* CADA PUNTO DEL PROGRAMA */
+        .agenda-item {
+            margin-bottom: 16px;
+            page-break-inside: avoid;
+            width: 100%; /* Asegura uso total del ancho */
+        }
+
+        /* TÍTULO DEL PUNTO ESTILIZADO */
+        .item-header {
+            display: flex;
+            align-items: baseline;
+            margin-bottom: 3px;
+        }
+
+        .item-number-text {
+            font-size: 10.5pt;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #000;
+            letter-spacing: 0.5px;
+        }
+
+        .item-speaker {
+            font-size: 10.5pt;
+            font-weight: 500;
+            color: #444;
+            margin-left: 5px;
+            font-style: italic;
+        }
+        
+        /* Separador visual entre punto y orador */
+        .item-speaker::before {
+            content: "—";
+            margin-right: 5px;
+            font-weight: normal;
+        }
+
+        .item-text {
+            font-size: 11pt; /* Letra ligeramente más grande para llenar mejor */
+            line-height: 1.45; 
+            text-align: justify;
+            color: #1a1a1a;
+            margin-left: 0;
+            width: 100%;
+        }
+
+        /* RESALTADOS */
+        .highlight {
+            font-weight: 700;
+            color: #000;
+        }
+
+        /* CITAS */
+        .quote {
+            margin-top: 6px;
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            font-size: 11.5pt;
+            color: #333;
+            border-left: 3px solid #000;
+            padding-left: 12px;
+        }
+
+        /* ETIQUETAS (BADGES) PROFESIONALES */
+        .badge {
+            display: inline-block;
+            background-color: #000;
+            color: #fff;
+            font-size: 7.5pt;
+            padding: 2px 7px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-radius: 2px;
+            margin-right: 8px;
+            vertical-align: middle;
+            position: relative;
+            top: -1px;
+        }
+
+        /* CAJA FINAL */
+        .final-box {
+            margin-top: 30px;
+            padding: 25px;
+            border: 2px solid #000;
+            text-align: center;
+            background-color: #fcfcfc;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* FOOTER DE PÁGINA SIMULADO */
+        .page-footer {
+            margin-top: 40px;
+            border-top: 1px solid #ccc;
+            padding-top: 10px;
+            text-align: center;
+            font-size: 8pt;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* LIMPIEZA UI */
+        .no-print {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #111; color: white; padding: 15px;
+            position: fixed; top: 0; width: 100%; z-index: 999;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .pdf-mode {
+            width: 100% !important; margin: 0 !important; box-shadow: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <div>
+            <h2 class="font-bold text-lg tracking-wide">PROGRAMA OFICIAL</h2>
+            <p class="text-xs text-gray-400">Ancho Expandido | Oficio</p>
+        </div>
+        <button onclick="generatePDF()" class="bg-white text-black font-bold py-2 px-6 rounded shadow-lg hover:bg-gray-200 transition transform hover:scale-105">
+            DESCARGAR PDF (ALTA CALIDAD)
+        </button>
+    </div>
+
+    <div style="height: 90px;"></div>
+
+    <!-- DOCUMENTO -->
+    <div id="document-content" class="page-container">
+        
+        <!-- ENCABEZADO -->
+        <div class="header-container">
+            <h1 class="main-title">Asamblea PAE 2026</h1>
+            <div class="sub-title">Los Retos Del Ciclo Escolar 2026</div>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-label">Fecha y Hora:</div>
+            <div class="info-value">Lunes 19 de Enero del 2026 | 8:10 AM</div>
+            
+            <div class="info-label">Maestros de Ceremonia:</div>
+            <div class="info-value">Marcos García y Estefany Ache</div>
+            
+            <div class="info-label">Invitados:</div>
+            <div class="info-value">Nivel Diversificado</div>
+        </div>
+
+        <!-- SECCIÓN 1 -->
+        <div class="section-separator">I. Inicio del Acto</div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="item-number-text">Como primer punto</span>
+                <span class="item-speaker">Marcos García</span>
+            </div>
+            <div class="item-text">
+                ¡Bienvenidos a todos, estudiantes, profesores, directora y coordinador! Es un honor recibirlos en esta asamblea organizada por 6to PAE, donde abordaremos los retos educativos de la actualidad y cómo la implementación de herramientas digitales puede transformarlos en oportunidades.
+            </div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="item-number-text">Como segundo punto</span>
+                <span class="item-speaker">Marcos García</span>
+            </div>
+            <div class="item-text">
+                "Tenemos el ingreso de los pabellones. La Bandera de Guatemala será portada por <span class="highlight">Cynthia Rebeca Lima Alvarez</span> y escoltada por <span class="highlight">Estefany Lourdes Ache Muralles</span> y <span class="highlight">Jazmín Dayana Muralles Castro</span>. La Bandera del Colegio será portada por <span class="highlight">Bryan Adolfo Ixim Ixcot</span> y escoltada por <span class="highlight">Rodney Sebastián Gonzales</span> y <span class="highlight">Daniel Alexander Flores Sol</span>. Por favor, ponerse de pie. Saludo 1… Saludo 2."
+            </div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="item-number-text">Como tercer punto</span>
+                <span class="item-speaker">Marcos García</span>
+            </div>
+            <div class="item-text">
+                "Entonaremos el Himno Nacional de Guatemala. Saludo 1."
+            </div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="item-number-text">Como cuarto punto</span>
+                <span class="item-speaker">Estefany Ache</span>
+            </div>
+            <div class="item-text">
+                "Entonaremos el Himno del Colegio IPTCE."
+            </div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="item-number-text">Como quinto punto</span>
+                <span class="item-speaker">Estefany Ache</span>
+            </div>
+            <div class="item-text">
+                "Realizaremos la Jura a la Bandera, dirigida por nuestro compañero <span class="highlight">James García</span>. Todos de pie, respetando este acto simbólico de compromiso con nuestra patria y nuestra institución."
+            </div>
+        </div>
+
+        <!-- SECCIÓN 2 -->
+        <div class="section-separator">II. Tema Central: Retos 2026</div>
+
+        <!-- NUEVO PUNTO 6 -->
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="item-number-text">Como sexto punto</span>
+                <span class="item-speaker">Estefany Ache</span>
+            </div>
+            <div class="item-text">
+                "A continuación le daremos el tiempo a nuestro profesor guía <span class="highlight">Golwer Enrique Ruiz Ramírez</span> por favor, un fuerte aplauso."
+            </div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="item-number-text">Como séptimo punto</span>
+                <span class="item-speaker">Marcos García</span>
+            </div>
+            <div class="item-text">
+                Nos complace presentar esta asamblea, enfocada en el tema central: <span class="highlight">Los Retos Del Ciclo Escolar 2026</span>. Entendemos que el futuro educativo nos presenta grandes desafíos, y por ello, nuestro grado se ha enfocado en la tecnología como un complemento clave e innovador para lograr superarlos. Exploraremos las soluciones que marcan la pauta para el IPTCE 2026. ¡Esperamos que esta jornada sea un paso inspirador y práctico hacia el futuro de nuestro aprendizaje!
+                <br><br>
+                A continuación, nuestro presidente y compañero <span class="highlight">Daniel Alexander Flores Sol</span>, creador del portal de herramientas del colegio, y nuestra compañera <span class="highlight">Linda Daniela Muralles Santa Cruz</span>, darán inicio a esta actividad, mostrando cómo estas soluciones facilitan el aprendizaje y la organización académica.
+            </div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="badge">EXPO</span>
+                <span class="item-number-text">Como octavo punto</span>
+                <span class="item-speaker">Estefany Ache</span>
+            </div>
+            <div class="item-text">
+                "Nuestros compañeros <span class="highlight">Bryan Adolfo</span> y <span class="highlight">Jazmín Muralles</span> nos hablarán sobre las herramientas <strong>Calendar IPTCE</strong> y <strong>PointLab</strong>."
+            </div>
+            <div class="quote">“La planificación a largo plazo no es pensar en decisiones futuras, sino en el futuro de las decisiones presentes.” – Peter Drucker.</div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="badge">JUEGO</span>
+                <span class="item-number-text">Como noveno punto</span>
+                <span class="item-speaker">Marcos García</span>
+            </div>
+            <div class="item-text">
+                "<span class="highlight">Mya Sazo</span>, <span class="highlight">Gerald Lopez</span> y <span class="highlight">Alejandro Mayorga</span> darán inicio con la actividad <strong>Basta</strong>, ese juego clásico donde todo el colegio participará. A partir de una letra seleccionada se verá qué tan atentos y rápidos son los equipos."
+            </div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="badge">EXPO</span>
+                <span class="item-number-text">Como décimo punto</span>
+                <span class="item-speaker">Marcos García</span>
+            </div>
+            <div class="item-text">
+                "Nuestros compañeros <span class="highlight">Rebeca Lima</span> y <span class="highlight">Sebastian Gonzalez</span> nos presentarán <strong>Promediador</strong> y <strong>Quiz IPTCE</strong>."
+            </div>
+            <div class="quote">“Un objetivo sin un plan es solo un deseo.” – Antoine de Saint</div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="badge">JUEGO</span>
+                <span class="item-number-text">Como undécimo punto</span>
+                <span class="item-speaker">Estefany Ache</span>
+            </div>
+            <div class="item-text">
+                "<span class="highlight">Nataly Oliva</span>, <span class="highlight">Giezi Lepe</span> y <span class="highlight">Melanie Fernanda Córdova Estrada</span> darán inicio con la actividad <strong>Confía en Mi Guía</strong>, poniendo a prueba la confianza y comunicación entre profesores y alumnos."
+            </div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="badge">EXPO</span>
+                <span class="item-number-text">Como duodécimo punto</span>
+                <span class="item-speaker">Estefany Ache</span>
+            </div>
+            <div class="item-text">
+                "Nuestros compañeros <span class="highlight">Marcos García</span> y <span class="highlight">Giezi Sofía</span> nos explicarán <strong>Modo Enfoque</strong> y <strong>Sistema Cornell</strong>."
+            </div>
+            <div class="quote">“Concentra todos tus pensamientos en el trabajo que tienes entre manos. Los rayos del sol no queman hasta que se enfocan.” – Alexander Graham Bell.</div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="badge">JUEGO</span>
+                <span class="item-number-text">Como decimotercer punto</span>
+                <span class="item-speaker">Marcos García</span>
+            </div>
+            <div class="item-text">
+                "<span class="highlight">Maria De León</span> y <span class="highlight">James Samayoa</span> y <span class="highlight">Jeffrey Mejía</span> darán inicio con la actividad <strong>Lugar Correcto</strong>, donde se evaluará rapidez, coordinación y pensamiento lógico de cada grupo."
+            </div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="badge">EXPO</span>
+                <span class="item-number-text">Como decimocuarto punto</span>
+                <span class="item-speaker">Estefany Ache</span>
+            </div>
+            <div class="item-text">
+                "Nuestros compañeros <span class="highlight">Elmer Lux</span> y <span class="highlight">Estephany Nicole</span> nos mostrarán <strong>Memoria IPTCE</strong> y <strong>Análisis del Rendimiento</strong>."
+            </div>
+            <div class="quote">“El juego es la forma más alta de la investigación.” – Albert Einstein.</div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="badge">JUEGO</span>
+                <span class="item-number-text">Como decimoquinto punto</span>
+                <span class="item-speaker">Marcos García</span>
+            </div>
+            <div class="item-text">
+                "<span class="highlight">Cristian Conoz</span>, <span class="highlight">Ludwing Pelico</span> y <span class="highlight">Marvin Reyes</span> darán inicio con la actividad <strong>Totito</strong>, poniendo a prueba la agilidad, estrategia y habilidad en equipo."
+            </div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="badge">EXPO</span>
+                <span class="item-number-text">Como decimosexto punto</span>
+                <span class="item-speaker">Marcos García</span>
+            </div>
+            <div class="item-text">
+                "Nuestra Compañera <span class="highlight">Melanie Fernanda Córdova Estrada</span> nos presentará <strong>ContaPro</strong>."
+            </div>
+            <div class="quote">"La creatividad es la inteligencia divirtiéndose." – Albert Einstein</div>
+        </div>
+
+        <!-- SECCIÓN 3 -->
+        <div class="section-separator">III. Cierre</div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="item-number-text">Como decimoséptimo punto</span>
+                <span class="item-speaker">Estefany Ache</span>
+            </div>
+            <div class="item-text">
+                "Le cedemos el tiempo para escuchar las valiosas palabras de nuestra Directora, Marta Lara, y de nuestro Coordinador, Lic. Daniel Veliz."
+            </div>
+        </div>
+
+        <div class="agenda-item">
+            <div class="item-header">
+                <span class="item-number-text">Como decimoctavo punto</span>
+                <span class="item-speaker">Estefany Ache</span>
+            </div>
+            <div class="item-text">
+                "Por favor, ponerse de pie. Procedemos al egreso de los pabellones con respeto. Saludo 1… Saludo 2."
+                <br><br>
+                "Con esto concluimos el protocolo de los pabellones."
+            </div>
+        </div>
+
+        <!-- PUNTO FINAL DESTACADO -->
+        <div class="final-box">
+            <div class="item-header" style="justify-content: center;">
+                <span class="item-number-text">Como último punto</span>
+                <span class="item-speaker">Marcos García</span>
+            </div>
+            <div class="item-text" style="text-align: center;">
+                Hemos concluido nuestra asamblea organizada por 6to PAE. Agradecemos su participación en esta jornada, donde exploramos cómo las herramientas digitales pueden transformar los retos educativos del IPTCE 2026 en oportunidades. ¡Un fuerte aplauso para todos!
+                <br><br>
+                <div style="margin-top: 15px; border-top: 1px dashed #999; padding-top: 15px;">
+                    <strong>PARA SEGUIR MEJORANDO:</strong><br>
+                    Sus ideas y opiniones son muy importantes para nuestro portal de herramientas.<br>
+                    ¡Pueden darle clic en la parte inferior llamada 'FORMULARIO DE IDEAS Y OPINIONES' para acceder a él! pueden ingresar a sus salones ordenadamente ..
+                </div>
+                <br>
+                <strong style="font-size: 1.1em; letter-spacing: 1px;">QUE TENGAN UN EXCELENTE DÍA.</strong>
+            </div>
+        </div>
+
+        <div class="page-footer">
+            IPTCE - Asamblea General 2026 | Documento Oficial
+        </div>
+
+    </div>
+
+    <script>
+        function generatePDF() {
+            const element = document.getElementById('document-content');
+            
+            const opt = {
+                // Márgenes mínimos para maximizar el espacio horizontal (0.3in es lo mínimo seguro)
+                margin:       [0.3, 0.3, 0.3, 0.3], 
+                filename:     'Programa_Oficial_Asamblea_PAE_2026.pdf',
+                image:        { type: 'jpeg', quality: 1.0 }, // Calidad MÁXIMA (1.0)
+                html2canvas:  { 
+                    scale: 4, // ULTRA ALTA RESOLUCIÓN (antes 2, ahora 4 para nitidez perfecta)
+                    useCORS: true,
+                    letterRendering: true, // Mejora el renderizado de fuentes
+                    scrollY: 0, 
+                    scrollX: 0
+                },
+                jsPDF:        { unit: 'in', format: 'legal', orientation: 'portrait' },
+                pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+
+            element.classList.add('pdf-mode');
+
+            // Pequeño timeout para asegurar renderizado de fuentes antes de capturar
+            setTimeout(() => {
+                html2pdf().set(opt).from(element).save().then(function(){
+                    element.classList.remove('pdf-mode');
+                });
+            }, 500);
+        }
+    </script>
+</body>
+</html>

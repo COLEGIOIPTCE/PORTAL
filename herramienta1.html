@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Calendario Escolar IPTCE 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        :root {
+            --primary: #0f172a;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: #334155;
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden; /* Evitar scroll durante carga */
+        }
+
+        /* --- Loader Styles --- */
+        #initial-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.6s ease-out, visibility 0.6s ease-out;
+        }
+        
+        #initial-loader.fade-out {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loader-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* --- Utilidades --- */
+        .glass-header {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .animate-slide-up { animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .stagger-1 { animation-delay: 0.1s; }
+        .stagger-2 { animation-delay: 0.2s; }
+
+        @keyframes slideUp { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        /* --- Calendario Grid --- */
+        .calendar-wrapper {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 10px 15px -3px rgba(0, 0, 0, 0.02);
+            overflow: hidden;
+        }
+
+        .calendar-header-cell {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            padding: 1rem 0;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+        }
+
+        .calendar-day {
+            min-height: 100px;
+            border-right: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            padding: 8px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #fff;
+        }
+
+        .calendar-day:nth-child(7n) { border-right: none; }
+
+        .calendar-day:hover {
+            background-color: #f1f5f9;
+            z-index: 5;
+        }
+
+        .calendar-day.today {
+            background-color: #f8fafc;
+        }
+        
+        .calendar-day.today span.day-number {
+            background-color: var(--primary);
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(15, 23, 42, 0.3);
+        }
+        
+        .calendar-day.active-search-result {
+            animation: pulse-ring 2s infinite;
+            background-color: #eff6ff;
+        }
+
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+
+        /* --- Indicadores (Dots) --- */
+        .indicators-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            margin-top: 6px;
+            justify-content: center;
+        }
+
+        .indicator-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            transition: transform 0.2s;
+        }
+        .calendar-day:hover .indicator-dot { transform: scale(1.2); }
+
+        /* Colores Específicos por Tipo */
+        .bg-examen { background-color: #ef4444; }      /* Rojo */
+        .bg-feriado { background-color: #f59e0b; }     /* Ambar */
+        .bg-civico { background-color: #3b82f6; }      /* Azul */
+        .bg-evento { background-color: #8b5cf6; }      /* Violeta */
+        .bg-general { background-color: #94a3b8; }     /* Gris Claro */
+        
+        /* Nuevos Tipos Agregados */
+        .bg-admin { background-color: #475569; }       /* Slate Oscuro */
+        .bg-academico { background-color: #4f46e5; }   /* Indigo */
+        .bg-celebracion { background-color: #db2777; } /* Rosa Fuerte */
+        .bg-deporte { background-color: #10b981; }     /* Esmeralda */
+        .bg-notas { background-color: #e11d48; }       /* Rojo Rosa */
+        .bg-reunion { background-color: #0d9488; }     /* Verde Azulado */
+
+        /* --- Search Bar --- */
+        .search-container {
+            position: relative;
+            max-width: 400px;
+            width: 100%;
+        }
+        
+        .search-results-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            margin-top: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 50;
+            display: none;
+        }
+        
+        .search-result-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .search-result-item:last-child { border-bottom: none; }
+        .search-result-item:hover { background-color: #f8fafc; }
+
+        /* --- Scrollbar --- */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+        /* --- Mobile Adaptations --- */
+        @media (max-width: 768px) {
+            .calendar-day { min-height: 70px; }
+            .indicator-dot { width: 6px; height: 6px; }
+            .search-container { max-width: 100%; margin-top: 10px; order: 3; }
+            .header-content { flex-wrap: wrap; }
+            .calendar-header-cell { font-size: 0.65rem; padding: 0.5rem 0; }
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- PANTALLA DE CARGA (NUEVO) -->
+    <div id="initial-loader">
+        <div class="flex flex-col items-center animate-pulse">
+            <!-- Logo Simulado -->
+            <div class="bg-slate-900 text-white p-3 rounded-xl shadow-xl mb-6">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-800 tracking-tight mb-2">IPTCE 2026</h1>
+            <p class="text-sm text-slate-400 font-medium uppercase tracking-widest mb-8">Cargando Calendario...</p>
+        </div>
+        <div class="loader-spinner"></div>
+    </div>
+
+    <!-- Header Sticky -->
+    <header class="glass-header sticky top-0 z-40 transition-all duration-300">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between header-content gap-4">
+                
+                <!-- Logo -->
+                <div class="flex items-center gap-3 min-w-fit">
+                    <div class="bg-slate-900 text-white p-2 rounded-lg shadow-lg">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-slate-800 leading-tight">IPTCE <span class="text-slate-400 font-normal">2026</span></h1>
+                        <p class="text-[10px] font-bold text-blue-600 uppercase tracking-widest">Calendario Oficial</p>
+                    </div>
+                </div>
+
+                <!-- Buscador -->
+                <div class="search-container">
+                    <div class="relative group">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <svg class="h-5 w-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                        </div>
+                        <input type="text" id="searchInput" 
+                            class="block w-full pl-10 pr-3 py-2 border border-slate-200 rounded-xl leading-5 bg-slate-50 text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm sm:text-sm" 
+                            placeholder="Buscar actividad..." autocomplete="off">
+                    </div>
+                    <div id="searchResults" class="search-results-dropdown"></div>
+                </div>
+
+                <!-- Fecha -->
+                <div class="hidden md:block text-right min-w-fit">
+                    <p class="text-xs text-slate-400 font-medium uppercase">Hoy es</p>
+                    <p class="text-sm font-bold text-slate-700" id="currentDateDisplay">Cargando...</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-6 md:py-8">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Calendario (8/12) -->
+            <div class="lg:col-span-8 flex flex-col gap-6 animate-slide-up stagger-1">
+                
+                <!-- Controles -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
+                    <div class="flex items-center bg-slate-50 rounded-xl p-1 border border-slate-200 w-full sm:w-auto justify-between sm:justify-start">
+                        <button onclick="changeMonth(-1)" class="p-2 hover:bg-white hover:shadow-sm rounded-lg text-slate-500 hover:text-blue-600 transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                        </button>
+                        <h2 id="currentMonthTitle" class="text-lg font-bold text-slate-800 w-40 text-center capitalize select-none">Enero 2026</h2>
+                        <button onclick="changeMonth(1)" class="p-2 hover:bg-white hover:shadow-sm rounded-lg text-slate-500 hover:text-blue-600 transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- Leyenda Dinámica -->
+                    <div class="flex flex-wrap justify-center gap-x-3 gap-y-2 text-[10px] sm:text-xs font-medium text-slate-500 px-2">
+                        <div class="flex items-center"><span class="w-2 h-2 rounded-full bg-red-500 mr-1.5"></span>Exámenes</div>
+                        <div class="flex items-center"><span class="w-2 h-2 rounded-full bg-indigo-500 mr-1.5"></span>Académico</div>
+                        <div class="flex items-center"><span class="w-2 h-2 rounded-full bg-blue-500 mr-1.5"></span>Cívico</div>
+                        <div class="flex items-center"><span class="w-2 h-2 rounded-full bg-pink-500 mr-1.5"></span>Celeb.</div>
+                        <div class="flex items-center"><span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span>Deporte</div>
+                    </div>
+                </div>
+
+                <!-- Grid -->
+                <div class="calendar-wrapper">
+                    <div class="calendar-grid bg-slate-50 border-b border-slate-200">
+                        <div class="calendar-header-cell text-red-400">Dom</div>
+                        <div class="calendar-header-cell">Lun</div>
+                        <div class="calendar-header-cell">Mar</div>
+                        <div class="calendar-header-cell">Mié</div>
+                        <div class="calendar-header-cell">Jue</div>
+                        <div class="calendar-header-cell">Vie</div>
+                        <div class="calendar-header-cell">Sáb</div>
+                    </div>
+                    <div id="calendarGrid" class="calendar-grid bg-white relative"></div>
+                </div>
+
+            </div>
+
+            <!-- Sidebar (4/12) -->
+            <div class="lg:col-span-4 space-y-6 animate-slide-up stagger-2">
+                
+                <!-- Hoy -->
+                <div class="bg-gradient-to-br from-slate-800 to-black text-white rounded-2xl shadow-xl p-6 relative overflow-hidden group">
+                    <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                        <svg class="w-24 h-24" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"></path></svg>
+                    </div>
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Para Hoy</h3>
+                    <div id="todayWidgetContent" class="relative z-10 mt-2"></div>
+                </div>
+
+                <!-- Próximas -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wide mb-4 flex items-center">
+                        <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mr-2"></span>
+                        Próximas Actividades
+                    </h3>
+                    <div id="upcomingList" class="space-y-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar"></div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Universal -->
+    <div id="modalOverlay" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4 transition-opacity duration-300 opacity-0">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md transform scale-95 transition-transform duration-300" id="modalCard">
+            <!-- Modal Header -->
+            <div id="modalHeaderBg" class="h-24 bg-blue-600 rounded-t-2xl relative overflow-hidden flex items-end p-6">
+                <div class="absolute top-0 right-0 p-4 opacity-20">
+                    <svg class="w-32 h-32 text-white transform rotate-12 translate-x-8 -translate-y-8" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"></path></svg>
+                </div>
+                <div class="relative z-10 text-white w-full flex justify-between items-end">
+                    <div>
+                        <span id="modalDateSmall" class="text-xs font-medium opacity-90 uppercase tracking-wider block mb-1">Enero 2026</span>
+                        <h2 id="modalDateLarge" class="text-4xl font-bold leading-none">15</h2>
+                    </div>
+                    <button onclick="closeModal()" class="bg-white/20 hover:bg-white/30 rounded-full p-1.5 text-white transition-colors mb-1">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-6">
+                <div class="flex items-start gap-4">
+                    <div class="shrink-0 mt-1">
+                        <span id="modalTypeIcon" class="flex items-center justify-center w-10 h-10 rounded-full bg-blue-50 text-blue-600"></span>
+                    </div>
+                    <div class="flex-grow">
+                        <span id="modalTypeBadge" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-500 mb-2">General</span>
+                        <p id="modalDescription" class="text-lg font-medium text-slate-800 leading-snug"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 px-6 py-4 rounded-b-2xl flex justify-end">
+                <button onclick="closeModal()" class="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =================================================================
+        // 0. CARGA INICIAL (LOADER)
+        // =================================================================
+        window.addEventListener('load', () => {
+            const loader = document.getElementById('initial-loader');
+            // Esperar un poco para que se vea la marca (800ms)
+            setTimeout(() => {
+                loader.classList.add('fade-out');
+                document.body.style.overflow = 'auto'; // Reactivar scroll
+                
+                // Remover del DOM despues de la transicion para limpiar
+                setTimeout(() => {
+                    loader.remove();
+                }, 600);
+            }, 800);
+        });
+
+        // =================================================================
+        // 1. ZONA DE DATOS (PEGAR JSON AQUÍ)
+        // =================================================================
+       const rawData = [
+  // --- ENERO ---
+  { "mes": 1, "dia": 14, "actividad": "Inicio Actividades docentes y Administrativas", "tipo": "admin" },
+  { "mes": 1, "dia": 15, "actividad": "Primer día de clases Alumnos de Primer Ingreso", "tipo": "academico" },
+  { "mes": 1, "dia": 16, "actividad": "Primer día de clases Alumnos Reingreso", "tipo": "academico" },
+  { "mes": 1, "dia": 19, "actividad": "DIA DE CLASES SUSPENDIDO POR LA MINEDUC | ASAMBLEA DE 6TO PAE SE CORRE PARA MIERCOLES 21 DE ENERO", "tipo": "admin" },
+  { "mes": 1, "dia": 20, "actividad": "DIA DE CLASES SUSPENDIDO POR LA MINEDUC", "tipo": "admin" },
+  { "mes": 1, "dia": 21, "actividad": "Asamblea Cívica de Bienvenida a Diversificado: organiza 6 PAE 'LOS RETOS DEL CICLO ESCOLAR 2026'. Bienvenida a Ciclo Básico a cargo de 3 Básico.", "tipo": "civico" },
+
+  // --- FEBRERO ---
+  { "mes": 2, "dia": 6, "actividad": "MERCADITO de graduandos - Actividad de Seminario", "tipo": "evento" },
+  { "mes": 2, "dia": 9, "actividad": "Capacitación a alumnos en manejo de sonido", "tipo": "academico" },
+  { "mes": 2, "dia": 13, "actividad": "Celebración Día del Cariño - DIA DE LA AMISTAD Y CONVIVENCIA ESTUDIANTIL", "tipo": "celebracion" },
+  { "mes": 2, "dia": 17, "actividad": "Asamblea Cívica 6 PMP: Tema: 'INTELIGENCIAS MÚLTIPLES EN RELACIÓN CON LOS JÓVENES'", "tipo": "civico" },
+  { "mes": 2, "dia": 19, "actividad": "Conmemoración de Día de Tecún Umán / Día de la Marimba / Día Lenguas Mayas", "tipo": "civico" },
+  { "mes": 2, "dia": 24, "actividad": "Exposición Proyectos de Vida Graduandos MERCA y PAE", "tipo": "academico" },
+  { "mes": 2, "dia": 26, "actividad": "Exposición Proyectos de Vida Graduandos BAD y BACO", "tipo": "academico" },
+
+  // --- MARZO ---
+  { "mes": 3, "dia": 2, "diaFin": 6, "actividad": "Actividades de evaluación del 1er. Bimestre (evaluaciones bimestrales)", "tipo": "examen" },
+  { "mes": 3, "dia": 9, "actividad": "Conmemoración del DÍA INTERNACIONAL DE LA MUJER", "tipo": "civico" },
+  { "mes": 3, "dia": 12, "actividad": "Asamblea 5 BACO: 'INTELIGENCIA ARTIFICIAL Y TRES APLICACIONES ACTUALES'", "tipo": "civico" },
+  { "mes": 3, "dia": 13, "actividad": "CELEBRACIÓN DEL DÍA INTERNACIONAL DE LA MATEMÁTICA", "tipo": "academico" },
+  { "mes": 3, "dia": 20, "actividad": "Mañana deportiva", "tipo": "deporte" },
+  { "mes": 3, "dia": 23, "actividad": "Conmemoración del DÍA MUNDIAL DEL AGUA", "tipo": "civico" },
+  { "mes": 3, "dia": 26, "actividad": "Asamblea 5 BAD: 'CREATIVIDAD E IMAGINACIÓN EN LA CREACIÓN HUMANA'. DÍA DEL DISEÑADOR - Celebran 4 y 5 BAD con sus profesores", "tipo": "civico" },
+  { "mes": 3, "dia": 27, "actividad": "Entrega de Notas 1er. Bimestre OPEN HOUSE", "tipo": "notas" },
+  { "mes": 3, "dia": 29, "diaFin": 31, "actividad": "Descanso por Semana Santa", "tipo": "feriado" },
+
+  // --- ABRIL ---
+  { "mes": 4, "dia": 1, "diaFin": 6, "actividad": "Descanso por Semana Santa", "tipo": "feriado" },
+  { "mes": 4, "dia": 7, "actividad": "Regreso a clases", "tipo": "admin" },
+  { "mes": 4, "dia": 10, "actividad": "Primer Laboratorio de Graduandos BAD", "tipo": "academico" },
+  { "mes": 4, "dia": 13, "actividad": "Primer Laboratorio de Graduandos MERCA, PAE, BACO", "tipo": "academico" },
+  { "mes": 4, "dia": 14, "actividad": "Asamblea Cívica 5 PAE - 'IA APLICADAS A LA ADMINISTRACIÓN'. Día del Administrador - 5 PAE y 6 PAE", "tipo": "civico" },
+  { "mes": 4, "dia": 22, "actividad": "Asamblea Cívica de 5 PMP 'CONTAMINACIÓN - 5 PARÁMETROS A MEJORAR EN GUATEMALA'. Exposición Ecológica sobre la Tierra (5 PMP) y DÍA DE LA MERCADOTECNIA (4, 5, 6 Merca)", "tipo": "civico" },
+  { "mes": 4, "dia": 23, "actividad": "Conmemoración del Día Internacional del Libro", "tipo": "civico" },
+  { "mes": 4, "dia": 24, "actividad": "Feria Científica en Familia", "tipo": "evento" },
+  { "mes": 4, "dia": 28, "actividad": "Proyecto Nación PAE, MERCA", "tipo": "academico" },
+  { "mes": 4, "dia": 30, "actividad": "Proyecto Nación BAD, BACO", "tipo": "academico" },
+
+  // --- MAYO ---
+  { "mes": 5, "dia": 1, "actividad": "Asueto - Día del Trabajo", "tipo": "feriado" },
+  { "mes": 5, "dia": 4, "diaFin": 8, "actividad": "Actividades de Evaluación de 2do. Bimestre (evaluaciones bimestrales) en horario de clases", "tipo": "examen" },
+  { "mes": 5, "dia": 14, "actividad": "Asamblea Cívica de 3 Básico: 'IA APLICADA EN LA PRODUCCIÓN DE ALIMENTOS EN GUATEMALA'", "tipo": "civico" },
+  { "mes": 5, "dia": 19, "actividad": "Visita al Teatro - Todos los alumnos y profesores", "tipo": "evento" },
+  { "mes": 5, "dia": 20, "actividad": "Entrega de Notas 2do. Bimestre OPEN HOUSE", "tipo": "notas" },
+  { "mes": 5, "dia": 22, "actividad": "Actividad deportiva-recreativa DÍA MUNDIAL DEL DESAFÍO", "tipo": "deporte" },
+  { "mes": 5, "dia": 26, "actividad": "Feria Universitaria", "tipo": "academico" },
+  { "mes": 5, "dia": 29, "actividad": "DÍA DE LA FAMILIA EN EL IPTCE", "tipo": "celebracion" },
+
+  // --- JUNIO ---
+  { "mes": 6, "dia": 5, "actividad": "Día todo en Inglés", "tipo": "academico" },
+  { "mes": 6, "dia": 8, "actividad": "Segundo Laboratorio de Graduandos MERCA, PAE, BAD", "tipo": "academico" },
+  { "mes": 6, "dia": 9, "actividad": "Segundo Laboratorio de Graduandos BACO", "tipo": "academico" },
+  { "mes": 6, "dia": 11, "diaFin": 17, "actividad": "Actividades de Evaluación del 3er Bimestre (Evaluaciones bimestrales) en horario de clases", "tipo": "examen" },
+  { "mes": 6, "dia": 18, "actividad": "Asamblea 4 BAD: 'Educación, Tecnología y Desarrollo del país'. Conmemoración Día del Maestro", "tipo": "civico" },
+  { "mes": 6, "dia": 19, "actividad": "Actividad deportiva-recreativa", "tipo": "deporte" },
+  { "mes": 6, "dia": 21, "diaFin": 30, "actividad": "Descanso de Medio Año", "tipo": "feriado" },
+
+  // --- JULIO ---
+  { "mes": 7, "dia": 1, "actividad": "Reinicio de Actividades", "tipo": "admin" },
+  { "mes": 7, "dia": 3, "actividad": "ASAMBLEA 4 BACO: 'ALGUNAS MEDIDAS PRÁCTICAS PARA EVITAR EL DAÑO AL MEDIO AMBIENTE GUATEMALTECO'. DÍA DE BACO", "tipo": "civico" },
+  { "mes": 7, "dia": 15, "actividad": "Feria Tecnológica MASTER DE GRADUANDOS", "tipo": "evento" },
+  { "mes": 7, "dia": 16, "actividad": "Feria Tecnológica de Diversificado - No Graduandos", "tipo": "evento" },
+  { "mes": 7, "dia": 17, "actividad": "Feria Tecnológica de Básicos", "tipo": "evento" },
+  { "mes": 7, "dia": 20, "actividad": "Entrega de Notas 3er. Bimestre OPEN HOUSE", "tipo": "notas" },
+  { "mes": 7, "dia": 30, "actividad": "Asamblea 4 PMP: 'LO MEJOR DE LA PUBLICIDAD EN GUATEMALA 2025-2026'. Día del Publicista 4, 5, 6 PMP", "tipo": "civico" },
+
+  // --- AGOSTO ---
+  { "mes": 8, "dia": 6, "actividad": "Presentación Pública de 1 Seminario de graduandos 13:00 Hrs.", "tipo": "academico" },
+  { "mes": 8, "dia": 7, "actividad": "Presentación Pública de 3 Seminarios de graduandos", "tipo": "academico" },
+  { "mes": 8, "dia": 15, "actividad": "Asueto Día de la Asunción", "tipo": "feriado" },
+  { "mes": 8, "dia": 17, "diaFin": 20, "actividad": "Actividades de Evaluación de cuarta Unidad de Graduandos", "tipo": "examen" },
+  { "mes": 8, "dia": 20, "actividad": "Asamblea de 2 Básico: 'COMO MEJORAR LAS RELACIONES INTERPERSONALES ENTRE JÓVENES'. CELEBRACIÓN DEL DÍA DE BÁSICOS", "tipo": "civico" },
+  { "mes": 8, "dia": 21, "actividad": "Entrega de Notas 4to. Bimestre (finales) a graduandos", "tipo": "notas" },
+  { "mes": 8, "dia": 24, "actividad": "Tercer laboratorio de Graduandos MERCA", "tipo": "academico" },
+  { "mes": 8, "dia": 25, "actividad": "Tercer laboratorio de Graduandos BACO y PAE", "tipo": "academico" },
+  { "mes": 8, "dia": 26, "actividad": "Tercer Laboratorio de Graduandos BAD", "tipo": "academico" },
+  { "mes": 8, "dia": 27, "actividad": "Reunión con Graduandos y Padres de Familia - Entrega de Resultados de Laboratorio y Folder de Prácticas - 14:00 hrs.", "tipo": "reunion" },
+  { "mes": 8, "dia": 31, "actividad": "Actividades de cierre de evaluación del cuarto Bimestre - NO GRADUANDOS - en horario de clases", "tipo": "examen" },
+
+  // --- SEPTIEMBRE ---
+  { "mes": 9, "dia": 1, "actividad": "Graduandos inician Práctica Supervisada en Empresas", "tipo": "admin" },
+  { "mes": 9, "dia": 1, "diaFin": 4, "actividad": "Actividad de Evaluación de cierre de 4to. Bimestre No Graduandos en horario de clases", "tipo": "examen" },
+  { "mes": 9, "dia": 10, "actividad": "Exposición de Rincones Cívicos en todos los grados - Comisión de Cultura", "tipo": "civico" },
+  { "mes": 9, "dia": 14, "actividad": "Conmemoración Independencia - Acto Cívico", "tipo": "civico" },
+  { "mes": 9, "dia": 15, "actividad": "Asueto Día de la Independencia", "tipo": "feriado" },
+  { "mes": 9, "dia": 24, "actividad": "Entrega de Notas 4to. Bimestre OPEN HOUSE", "tipo": "notas" },
+
+  // --- OCTUBRE ---
+  { "mes": 10, "dia": 1, "actividad": "Asamblea 1 Básico: 'OCHO PERSONAJES MUNDIALES QUE HACEN ACTUALMENTE UN TRABAJO VITAL PARA TENER UN MUNDO MEJOR'. Exposición Pública de Día del Niño 1 Básico", "tipo": "civico" },
+  { "mes": 10, "dia": 6, "diaFin": 12, "actividad": "Actividades de evaluación de 5° Bimestre Alumnos No graduandos", "tipo": "examen" },
+  { "mes": 10, "dia": 20, "actividad": "Asueto - Día de la Revolución", "tipo": "feriado" },
+  { "mes": 10, "dia": 26, "actividad": "Inicia Pre Práctica Diversificado", "tipo": "academico" },
+  { "mes": 10, "dia": 28, "actividad": "Clausura General Entrega de Notas Alumnos no graduandos", "tipo": "notas" },
+  { "mes": 10, "dia": 30, "actividad": "Cierre Ciclo Lectivo", "tipo": "admin" }
+];
+
+        // =================================================================
+        // 2. LÓGICA DE NEGOCIO Y PROCESAMIENTO
+        // =================================================================
+        const schoolActivities = { 2026: {} }; 
+        let searchIndex = [];
+
+        function processData() {
+            if (!rawData || rawData.length === 0) return;
+
+            rawData.forEach(item => {
+                const m = item.mes;
+                const startDay = item.dia;
+                const endDay = item.diaFin ? item.diaFin : item.dia;
+
+                if (!schoolActivities[2026][m]) schoolActivities[2026][m] = {};
+
+                for (let d = startDay; d <= endDay; d++) {
+                    if (schoolActivities[2026][m][d]) {
+                        schoolActivities[2026][m][d].activity += ` | ${item.actividad}`;
+                        // Priorizar tipos importantes si se solapan
+                        if(['examen', 'feriado', 'notas'].includes(item.tipo)) {
+                            schoolActivities[2026][m][d].type = item.tipo;
+                        }
+                    } else {
+                        schoolActivities[2026][m][d] = {
+                            type: item.tipo || 'general',
+                            activity: item.actividad,
+                            originalDate: { m, d }
+                        };
+                    }
+                }
+
+                searchIndex.push({
+                    term: item.actividad.toLowerCase(),
+                    original: item,
+                    displayDate: endDay > startDay ? `${startDay}-${endDay} de ${monthNames[m-1]}` : `${startDay} de ${monthNames[m-1]}`,
+                    searchType: item.tipo
+                });
+            });
+        }
+
+        // =================================================================
+        // 3. CONFIGURACIÓN DEL CALENDARIO
+        // =================================================================
+        const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        
+        let currentYear = 2026;
+        let currentMonthIndex = (new Date().getFullYear() === 2026) ? new Date().getMonth() : 0; 
+        let selectedDayId = null;
+
+        document.getElementById('currentDateDisplay').textContent = new Date().toLocaleDateString('es-GT', { weekday: 'long', day: 'numeric', month: 'long' });
+        processData();
+        renderCalendar();
+        renderWidgets();
+
+        function changeMonth(step) {
+            currentMonthIndex += step;
+            if (currentMonthIndex > 11) {
+                currentMonthIndex = 0;
+                currentYear++;
+            } else if (currentMonthIndex < 0) {
+                currentMonthIndex = 11;
+                currentYear--;
+            }
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const title = document.getElementById('currentMonthTitle');
+            title.textContent = `${monthNames[currentMonthIndex]} ${currentYear}`;
+            
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            const firstDay = new Date(currentYear, currentMonthIndex, 1);
+            const startingDay = firstDay.getDay();
+            const daysInMonth = new Date(currentYear, currentMonthIndex + 1, 0).getDate();
+            const daysInPrevMonth = new Date(currentYear, currentMonthIndex, 0).getDate();
+
+            const monthData = schoolActivities[currentYear]?.[currentMonthIndex + 1] || {};
+
+            for (let i = 0; i < startingDay; i++) {
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'calendar-day bg-slate-50/50 text-slate-300 pointer-events-none flex items-end justify-center pb-2';
+                dayDiv.innerHTML = `<span class="text-xs font-medium">${daysInPrevMonth - startingDay + i + 1}</span>`;
+                grid.appendChild(dayDiv);
+            }
+
+            const today = new Date();
+            const isTodayMonth = today.getFullYear() === currentYear && today.getMonth() === currentMonthIndex;
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayDiv = document.createElement('div');
+                let classes = 'calendar-day group';
+                
+                dayDiv.id = `day-${currentMonthIndex+1}-${day}`;
+                if (isTodayMonth && day === today.getDate()) classes += ' today';
+                
+                if (selectedDayId === `day-${currentMonthIndex+1}-${day}`) {
+                    classes += ' active-search-result';
+                    setTimeout(() => { dayDiv.classList.remove('active-search-result'); selectedDayId = null; }, 3000);
+                }
+
+                const data = monthData[day];
+                let innerHTML = `<span class="day-number text-sm font-semibold text-slate-600 group-hover:text-slate-900 transition-colors z-10 relative">${day}</span>`;
+                
+                if (data) {
+                    classes += ' has-activity';
+                    // Nota: Aquí se usa data.type que DEBE coincidir con las clases CSS .bg-{tipo}
+                    const typeClass = `bg-${data.type}`;
+                    innerHTML += `<div class="indicators-container"><div class="indicator-dot ${typeClass} shadow-sm"></div></div>`;
+                    dayDiv.onclick = () => openModal(day, data);
+                }
+
+                dayDiv.className = classes;
+                dayDiv.innerHTML = innerHTML;
+                grid.appendChild(dayDiv);
+            }
+        }
+
+        // =================================================================
+        // 4. BÚSQUEDA
+        // =================================================================
+        const searchInput = document.getElementById('searchInput');
+        const resultsBox = document.getElementById('searchResults');
+
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            resultsBox.innerHTML = '';
+            
+            if (query.length < 2) {
+                resultsBox.style.display = 'none';
+                return;
+            }
+
+            const matches = searchIndex.filter(item => item.term.includes(query)).slice(0, 6);
+
+            if (matches.length > 0) {
+                resultsBox.style.display = 'block';
+                matches.forEach(match => {
+                    const div = document.createElement('div');
+                    div.className = 'search-result-item flex items-center justify-between';
+                    const colorClass = getTypeColor(match.searchType); // Retorna clase tailwind bg-color-500
+                    
+                    div.innerHTML = `
+                        <div class="flex flex-col">
+                            <span class="text-sm font-medium text-slate-700">${match.original.actividad}</span>
+                            <span class="text-xs text-slate-400">${match.displayDate}</span>
+                        </div>
+                        <div class="w-2 h-2 rounded-full ${colorClass}"></div>
+                    `;
+                    div.onclick = () => {
+                        goToActivity(match.original.mes, match.original.dia, match.original);
+                        resultsBox.style.display = 'none';
+                        searchInput.value = '';
+                    };
+                    resultsBox.appendChild(div);
+                });
+            } else {
+                resultsBox.style.display = 'block';
+                resultsBox.innerHTML = `<div class="p-4 text-center text-sm text-slate-400">No se encontraron actividades.</div>`;
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
+                resultsBox.style.display = 'none';
+            }
+        });
+
+        function goToActivity(mes, dia, dataObj) {
+            currentMonthIndex = mes - 1;
+            currentYear = 2026;
+            selectedDayId = `day-${mes}-${dia}`;
+            renderCalendar();
+            
+            const mockData = {
+                type: dataObj.tipo || 'general',
+                activity: dataObj.actividad
+            };
+            openModal(dia, mockData);
+        }
+
+        // =================================================================
+        // 5. MODAL & WIDGETS
+        // =================================================================
+        function openModal(day, data) {
+            const overlay = document.getElementById('modalOverlay');
+            const card = document.getElementById('modalCard');
+            
+            document.getElementById('modalDateLarge').textContent = day;
+            document.getElementById('modalDateSmall').textContent = `${monthNames[currentMonthIndex]} ${currentYear}`;
+            document.getElementById('modalDescription').textContent = data.activity;
+            
+            const badge = document.getElementById('modalTypeBadge');
+            badge.textContent = mapTypeLabel(data.type);
+            
+            const twColor = getColorName(data.type); // 'red', 'indigo', etc.
+            badge.className = `inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider mb-2 bg-${twColor}-100 text-${twColor}-600`;
+
+            const headerBg = document.getElementById('modalHeaderBg');
+            headerBg.className = `h-24 rounded-t-2xl relative overflow-hidden flex items-end p-6 bg-${twColor}-600`;
+
+            const iconContainer = document.getElementById('modalTypeIcon');
+            iconContainer.innerHTML = getIconSVG(data.type);
+            iconContainer.className = `flex items-center justify-center w-10 h-10 rounded-full bg-white text-${twColor}-600 shadow-md`;
+
+            overlay.classList.remove('hidden');
+            setTimeout(() => {
+                overlay.classList.remove('opacity-0');
+                card.classList.remove('scale-95');
+                card.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('modalOverlay');
+            const card = document.getElementById('modalCard');
+            
+            overlay.classList.add('opacity-0');
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+            setTimeout(() => overlay.classList.add('hidden'), 300);
+        }
+
+        function renderWidgets() {
+            // Widget Hoy
+            const today = new Date();
+            const d = today.getDate();
+            const m = today.getMonth() + 1;
+            const y = today.getFullYear();
+            const divToday = document.getElementById('todayWidgetContent');
+            const todayData = schoolActivities[y]?.[m]?.[d];
+
+            if (todayData) {
+                divToday.innerHTML = `
+                    <p class="text-xl font-bold leading-tight mb-2">${todayData.activity}</p>
+                    <span class="inline-block px-2 py-1 rounded bg-white/20 text-[10px] font-bold uppercase">${mapTypeLabel(todayData.type)}</span>
+                `;
+            } else {
+                divToday.innerHTML = `<p class="text-sm text-slate-400 italic font-light">Sin actividades programadas para hoy.</p>`;
+            }
+
+            // Widget Próximas
+            const list = document.getElementById('upcomingList');
+            list.innerHTML = '';
+            
+            if (!rawData || rawData.length === 0) {
+                list.innerHTML = `<div class="text-center py-6"><p class="text-slate-400 text-xs">Esperando datos...</p></div>`;
+                return;
+            }
+
+            const todayNum = (y * 10000) + (m * 100) + d;
+            const upcoming = rawData
+                .filter(item => {
+                    const itemDateNum = (2026 * 10000) + (item.mes * 100) + item.dia;
+                    return itemDateNum >= todayNum;
+                })
+                .sort((a, b) => ((a.mes*100)+a.dia) - ((b.mes*100)+b.dia))
+                .slice(0, 5);
+
+            if (upcoming.length === 0) {
+                list.innerHTML = `<p class="text-slate-400 text-xs text-center">No hay más eventos.</p>`;
+                return;
+            }
+
+            upcoming.forEach(item => {
+                const itemDiv = document.createElement('div');
+                const borderColor = `border-${getColorName(item.tipo)}-500`;
+                itemDiv.className = `flex group cursor-pointer p-2 rounded-lg hover:bg-slate-50 transition-colors border-l-2 ${borderColor}`;
+                itemDiv.innerHTML = `
+                    <div class="ml-3">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-0.5">${item.dia} ${monthNames[item.mes-1]}</p>
+                        <p class="text-xs font-semibold text-slate-700 group-hover:text-blue-600 transition-colors line-clamp-2">${item.actividad}</p>
+                    </div>
+                `;
+                itemDiv.onclick = () => goToActivity(item.mes, item.dia, item);
+                list.appendChild(itemDiv);
+            });
+        }
+
+        // =================================================================
+        // 6. UTILIDADES Y MAPAS
+        // =================================================================
+        function mapTypeLabel(type) {
+            const map = {
+                'examen': 'Evaluación', 'feriado': 'Descanso', 'civico': 'Acto Cívico',
+                'evento': 'Evento', 'academico': 'Académico', 'notas': 'Entrega de Notas',
+                'celebracion': 'Celebración', 'deporte': 'Deporte', 'reunion': 'Reunión', 
+                'admin': 'Administrativo'
+            };
+            return map[type] || 'Actividad';
+        }
+
+        function getColorName(type) {
+            // Mapeo a nombres de colores de Tailwind para clases dinámicas (text-red-500, bg-red-500)
+            const colors = {
+                'examen': 'red', 'feriado': 'amber', 'civico': 'blue',
+                'evento': 'purple', 'academico': 'indigo', 'notas': 'rose',
+                'celebracion': 'pink', 'deporte': 'emerald', 'admin': 'slate', 'reunion': 'teal'
+            };
+            return colors[type] || 'slate';
+        }
+
+        function getTypeColor(type) {
+            return `bg-${getColorName(type)}-500`;
+        }
+
+        function getIconSVG(type) {
+            const paths = {
+                'examen': 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01',
+                'feriado': 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z',
+                'civico': 'M3 21v-8a2 2 0 012-2h14a2 2 0 012 2v8M10 9V7a2 2 0 012-2h.01a2 2 0 012 2v2',
+                'evento': 'M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z',
+                'academico': 'M12 14l9-5-9-5-9 5 9 5z M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z',
+                'celebracion': 'M21 15.546c-.523 0-1.046.151-1.5.454a2.704 2.704 0 01-3 0 2.704 2.704 0 00-3 0 2.704 2.704 0 01-3 0 2.704 2.704 0 00-3 0 2.704 2.704 0 01-3 0 2.701 2.701 0 00-1.5-.454M9 6v2m3-2v2m3-2v2M9 3h.01M12 3h.01M15 3h.01M21 21v-7a2 2 0 00-2-2H5a2 2 0 00-2 2v7h18zm-3-9v-2a2 2 0 00-2-2H8a2 2 0 00-2 2v2h12z',
+                'deporte': 'M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+                'notas': 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+                'reunion': 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
+                'admin': 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'
+            };
+            return `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[type] || paths['evento']}"></path></svg>`;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PORTAL IPTCE | Centro de Comando Digital</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+  
+  <!-- Iconos Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --bg-dark: #020305; 
+      --bg-card: #080a12;
+      --primary: #ffffff;
+      --accent: #00d2ff; 
+      --accent-glow: rgba(0, 210, 255, 0.4);
+      --text-main: #f8fafc;
+      --text-secondary: #94a3b8;
+      --border: rgba(255, 255, 255, 0.06);
+      --border-hover: rgba(0, 210, 255, 0.4);
+      --radius: 24px;
+      --ease: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+    html { scroll-behavior: smooth; background: var(--bg-dark); }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* --- ATMÓSFERA Y FONDO --- */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background: 
+        radial-gradient(circle at 20% 20%, rgba(0, 210, 255, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.05) 0%, transparent 40%);
+    }
+
+    .grid-pattern {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image: 
+        linear-gradient(var(--border) 1px, transparent 1px), 
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 50px 50px;
+      mask-image: radial-gradient(circle at center, black 20%, transparent 80%);
+      -webkit-mask-image: radial-gradient(circle at center, black 20%, transparent 80%);
+      opacity: 0.2;
+    }
+
+    /* --- NAVEGACIÓN --- */
+    header {
+      background: rgba(2, 3, 5, 0.5);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 1.2rem 4rem;
+      position: fixed;
+      width: 100%;
+      top: 0;
+      z-index: 1000;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.4s var(--ease);
+    }
+
+    header.scrolled { padding: 0.8rem 4rem; background: rgba(2, 3, 5, 0.9); border-bottom-color: var(--border-hover); }
+
+    .brand-logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 1.4rem;
+      letter-spacing: -0.02em;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #confetti-trigger {
+      cursor: pointer;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      transition: all 0.3s var(--ease);
+    }
+    #confetti-trigger:hover { background: var(--accent); color: #000; transform: rotate(15deg) scale(1.1); box-shadow: 0 0 20px var(--accent-glow); }
+
+    /* --- HERO --- */
+    .main {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 12rem 2rem 5rem;
+    }
+
+    .hero {
+      max-width: 950px;
+      margin-bottom: 8rem;
+    }
+
+    .welcome-tag {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.4em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap; /* Para evitar desbordes en móviles muy pequeños */
+    }
+    .welcome-tag::after { content: ""; height: 1px; width: 40px; background: var(--accent); opacity: 0.5; }
+
+    .portal-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(3rem, 9vw, 8rem); /* Ajuste leve del mínimo para móviles muy pequeños */
+      font-weight: 700;
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+      margin-bottom: 3.5rem;
+      background: linear-gradient(180deg, #fff 40%, rgba(255,255,255,0.15) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      word-break: break-word; /* Evita que palabras largas rompan el layout */
+    }
+
+    .new-desc-container {
+      border-left: 2px solid var(--accent);
+      padding: 0.5rem 0 0.5rem 2.5rem;
+      margin-bottom: 4rem;
+    }
+
+    .new-desc-text {
+      font-size: 1.2rem;
+      color: var(--text-secondary);
+      font-weight: 300;
+      line-height: 1.8;
+      max-width: 800px;
+    }
+
+    /* FIX: Contenedor con altura estable para evitar saltos */
+    .type-container {
+      height: 80px; 
+      display: flex;
+      align-items: center;
+      margin-top: 1rem;
+    }
+
+    #typewriter {
+      font-size: clamp(1.1rem, 3vw, 1.8rem);
+      font-weight: 400;
+      color: var(--accent);
+      font-family: 'Space Grotesk', sans-serif;
+      opacity: 0.9;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.2em;
+      background: var(--accent);
+      margin-left: 10px;
+      animation: blink 0.8s infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* --- GRID Y CARDS --- */
+    .tools-grid {
+      display: grid;
+      /* AJUSTE RESPONSIVE: Bajamos el minmax de 360px a 280px para soportar móviles estrechos sin scroll horizontal */
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 2.5rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.5s var(--ease);
+      --mouse-x: 50%;
+      --mouse-y: 50%;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        400px circle at var(--mouse-x) var(--mouse-y), 
+        rgba(0, 210, 255, 0.08), 
+        transparent 80%
+      );
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+
+    .card:hover {
+      transform: translateY(-12px) scale(1.02);
+      border-color: var(--border-hover);
+      box-shadow: 0 30px 60px -15px rgba(0,0,0,0.8);
+    }
+    .card:hover::before { opacity: 1; }
+
+    /* En móviles deshabilitamos el efecto hover intenso para evitar que se quede "pegado" al tocar */
+    @media (hover: none) {
+      .card:hover {
+        transform: none;
+        box-shadow: none;
+      }
+    }
+
+    .img-box {
+      height: 230px;
+      background: #000;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .img-box::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, transparent 60%, var(--bg-card) 100%);
+      z-index: 2;
+    }
+
+    .tool-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.4;
+      filter: saturate(0.8) brightness(0.8);
+      transition: all 0.7s var(--ease);
+    }
+
+    .card:hover .tool-img {
+      opacity: 0.9;
+      filter: saturate(1.1) brightness(1);
+      transform: scale(1.1);
+    }
+
+    .card-content {
+      padding: 2.5rem;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      z-index: 4;
+    }
+
+    .sys-id {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.65rem;
+      color: var(--accent);
+      letter-spacing: 0.3em;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-content h3 { 
+      font-size: 1.6rem; 
+      font-weight: 600; 
+      font-family: 'Space Grotesk', sans-serif; 
+      letter-spacing: -0.02em;
+    }
+
+    .card-content p { 
+      color: var(--text-secondary); 
+      font-size: 0.95rem; 
+      line-height: 1.7; 
+      font-weight: 300;
+    }
+
+    .btn-exe {
+      margin-top: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 1rem 1.8rem;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      transition: all 0.4s var(--ease);
+      width: 100%;
+    }
+
+    .card:hover .btn-exe {
+      background: var(--primary);
+      color: #000;
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(255,255,255,0.1);
+    }
+
+    /* --- FEEDBACK SECTION --- */
+    .feedback-section {
+      margin-top: 8rem;
+      padding: 4rem 2rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,0.01) 0%, rgba(255,255,255,0.02) 100%);
+      text-align: center;
+      position: relative;
+    }
+    
+    .feedback-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .feedback-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2rem;
+      color: var(--primary);
+      margin-bottom: 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .feedback-text {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      margin-bottom: 2.5rem;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .feedback-btn {
+      width: auto; /* Para que no ocupe todo el ancho */
+      padding: 1rem 3rem;
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+      box-shadow: 0 0 20px rgba(0, 210, 255, 0.2);
+    }
+    .feedback-btn:hover {
+      background: #fff;
+      color: #000;
+      box-shadow: 0 0 30px var(--accent-glow);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(50px);
+      transition: opacity 1s var(--ease), transform 1s var(--ease);
+    }
+    .reveal.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 8rem 4rem 4rem;
+      margin-top: 6rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      flex-wrap: wrap; /* Permitir que el footer se acomode en móviles */
+      gap: 1.5rem;
+    }
+
+    /* --- MEDIA QUERIES MEJORADOS --- */
+
+    /* Tablets y laptops pequeñas */
+    @media (max-width: 1024px) {
+      .main { padding: 10rem 2rem 5rem; }
+      .tools-grid { gap: 1.5rem; }
+    }
+
+    /* Tablets verticales y móviles grandes */
+    @media (max-width: 768px) {
+      header { padding: 1rem 2rem; }
+      header.scrolled { padding: 0.8rem 2rem; }
+      
+      .main { padding: 9rem 1.5rem 5rem; }
+      .portal-title { font-size: 4rem; margin-bottom: 2.5rem; }
+      
+      .new-desc-container {
+        border-left-width: 2px;
+        padding-left: 1.5rem;
+        margin-bottom: 3rem;
+      }
+      .new-desc-text { font-size: 1.1rem; }
+      
+      .type-container { height: auto; min-height: 80px; flex-wrap: wrap; }
+      
+      .tools-grid { 
+        /* En tablet puede ser 2 columnas si cabe, o 1 si no */
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); 
+      }
+      
+      .feedback-section { padding: 3rem 1.5rem; margin-top: 6rem; }
+      .feedback-btn { width: 100%; display: flex; justify-content: center; } /* Botón ancho full para touch fácil */
+      
+      footer { 
+        flex-direction: column; 
+        align-items: flex-start; 
+        padding: 4rem 2rem;
+      }
+    }
+
+    /* Móviles (Vertical) */
+    @media (max-width: 480px) {
+      header { padding: 1rem 1.2rem; }
+      header.scrolled { padding: 0.8rem 1.2rem; }
+
+      .brand-logo { font-size: 1.2rem; }
+      
+      .main { padding: 8rem 1.2rem 4rem; }
+      .hero { margin-bottom: 5rem; }
+
+      .portal-title { font-size: 3.2rem; }
+      
+      .new-desc-text { font-size: 1rem; }
+
+      .card-content { padding: 1.5rem; } /* Menos padding interno para dar más espacio al contenido */
+      .img-box { height: 180px; } /* Imagen un poco más baja en móvil */
+      
+      .card-content h3 { font-size: 1.4rem; }
+      
+      .feedback-title { font-size: 1.6rem; }
+      .feedback-text { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+  <div class="ambient-bg"></div>
+  <div class="grid-pattern"></div>
+
+  <header id="header">
+    <div class="brand-logo">
+      <div style="width: 8px; height: 8px; background: var(--accent); border-radius: 2px;"></div>
+      PORTAL IPTCE
+    </div>
+    <div id="confetti-trigger"><i data-lucide="sparkles"></i></div>
+  </header>
+
+  <main class="main">
+    
+    <section class="hero reveal">
+      <span class="welcome-tag">SISTEMA INTEGRAL DE APRENDIZAJE</span>
+      <h1 class="portal-title">CENTRO DE<br>COMANDO</h1>
+      
+      <div class="new-desc-container">
+        <p class="new-desc-text">
+          Cada nuevo ciclo escolar trae consigo desafíos más altos y exigencias mayores. Pero la clave del éxito no es solo trabajar duro, sino tener el equipo adecuado. Bienvenido a tu centro de comando digital: un espacio diseñado para brindarte el equilibrio perfecto entre el esfuerzo académico y la eficiencia tecnológica. Aquí encontrarás las herramientas precisas para organizar tu tiempo, visualizar tus ideas y conquistar cada objetivo de este año.
+        </p>
+      </div>
+
+      <div class="type-container">
+        <span id="typewriter"></span><span class="cursor"></span>
+      </div>
+    </section>
+
+    <div class="tools-grid">
+      
+      <!-- 01: Calendar IPTCE -->
+      <article class="card reveal">
+        <div class="img-box"><img src="FOC1.png" alt="Calendar IPTCE" class="tool-img" onerror="this.style.opacity='0.1'"></div>
+        <div class="card-content">
+          <div class="sys-id"><span>UNIT_01</span> <i data-lucide="calendar"></i></div>
+          <h3>Calendar IPTCE</h3>
+          <p>Tu estratega personal. Organiza el año escolar, resalta fechas críticas y te permite anticipar las cargas académicas más pesadas.</p>
+          <a href="herramienta1.html" class="btn-exe">Ejecutar</a>
+        </div>
+      </article>
+
+      <!-- 02: Quiz IPTCE -->
+      <article class="card reveal">
+        <div class="img-box"><img src="FOC2.JPG" alt="Quiz IPTCE" class="tool-img" onerror="this.style.opacity='0.1'"></div>
+        <div class="card-content">
+          <div class="sys-id"><span>UNIT_02</span> <i data-lucide="zap"></i></div>
+          <h3>Quiz IPTCE</h3>
+          <p>Entrenamiento cognitivo dinámico. Convierte tus apuntes en evaluaciones de opción múltiple para validar tu aprendizaje al instante.</p>
+          <a href="herramienta2.html" class="btn-exe">Ejecutar</a>
+        </div>
+      </article>
+
+      <!-- 03: MODO ENFOQUE -->
+      <article class="card reveal">
+        <div class="img-box"><img src="FOC3.jpg" alt="MODO ENFOQUE" class="tool-img" onerror="this.style.opacity='0.1'"></div>
+        <div class="card-content">
+          <div class="sys-id"><span>UNIT_03</span> <i data-lucide="timer"></i></div>
+          <h3>MODO ENFOQUE</h3>
+          <p>Basado en la técnica Pomodoro. Gestiona tus tiempos de trabajo y descanso para estudiar con máxima concentración y sin agotamiento.</p>
+          <a href="herramienta3.html" class="btn-exe">Ejecutar</a>
+        </div>
+      </article>
+
+      <!-- 04: Análisis de Rendimiento -->
+      <article class="card reveal">
+        <div class="img-box"><img src="FOC4.png" alt="Análisis de Rendimiento" class="tool-img" onerror="this.style.opacity='0.1'"></div>
+        <div class="card-content">
+          <div class="sys-id"><span>UNIT_04</span> <i data-lucide="trending-up"></i></div>
+          <h3>Análisis de Rendimiento</h3>
+          <p>Tu monitor de eficiencia. Establece límites de tiempo para tus tareas y visualiza tu progreso para optimizar cada minuto de estudio.</p>
+          <a href="herramienta4.html" class="btn-exe">Ejecutar</a>
+        </div>
+      </article>
+
+      <!-- 05: PointLab (Pizarrón Virtual) -->
+      <article class="card reveal">
+        <div class="img-box"><img src="FOC5.png" alt="PointLab" class="tool-img" onerror="this.style.opacity='0.1'"></div>
+        <div class="card-content">
+          <div class="sys-id"><span>UNIT_05</span> <i data-lucide="layout"></i></div>
+          <h3>PointLab</h3>
+          <p>Tu lienzo digital avanzado. Una pizarra con herramientas técnicas y signos para resolver problemas complejos y cálculos.</p>
+          <a href="herramienta5.html" class="btn-exe">Ejecutar</a>
+        </div>
+      </article>
+
+      <!-- 06: Sistema Cornell -->
+      <article class="card reveal">
+        <div class="img-box"><img src="FOC6.jpg" alt="Sistema Cornell" class="tool-img" onerror="this.style.opacity='0.1'"></div>
+        <div class="card-content">
+          <div class="sys-id"><span>UNIT_06</span> <i data-lucide="file-text"></i></div>
+          <h3>Sistema Cornell</h3>
+          <p>Lógica superior para tus notas. Estructura tus apuntes en ideas clave, notas y resúmenes para un repaso profesional.</p>
+          <a href="herramienta6.html" class="btn-exe">Ejecutar</a>
+        </div>
+      </article>
+
+      <!-- 07: Memoria -->
+      <article class="card reveal">
+        <div class="img-box"><img src="FOC7.png" alt="Memoria" class="tool-img" onerror="this.style.opacity='0.1'"></div>
+        <div class="card-content">
+          <div class="sys-id"><span>UNIT_07</span> <i data-lucide="brain-circuit"></i></div>
+          <h3>Memoria</h3>
+          <p>El juego de retención visual. Utiliza la gamificación para dominar conceptos complejos y técnicos de forma divertida y dinámica.</p>
+          <a href="herramienta7.html" class="btn-exe">Ejecutar</a>
+        </div>
+      </article>
+
+      <!-- 08: El Promediador -->
+      <article class="card reveal">
+        <div class="img-box"><img src="FOC8.png" alt="El Promediador" class="tool-img" onerror="this.style.opacity='0.1'"></div>
+        <div class="card-content">
+          <div class="sys-id"><span>UNIT_08</span> <i data-lucide="target"></i></div>
+          <h3>El Promediador</h3>
+          <p>Proyector de metas. Calcula tus resultados actuales y proyecta cuánto necesitas en tus próximos exámenes para alcanzar tu meta.</p>
+          <a href="herramienta8.html" class="btn-exe">Ejecutar</a>
+        </div>
+      </article>
+
+      <!-- 09: ContaPro -->
+      <article class="card reveal">
+        <div class="img-box"><img src="FOC9.png" alt="ContaPro" class="tool-img" onerror="this.style.opacity='0.1'"></div>
+        <div class="card-content">
+          <div class="sys-id"><span>UNIT_09</span> <i data-lucide="bar-chart-3"></i></div>
+          <h3>ContaPro</h3>
+          <p>Biblioteca contable especializada. Domina y clasifica más de 120 cuentas contables de manera rápida y precisa.</p>
+          <a href="herramienta9.html" class="btn-exe">Ejecutar</a>
+        </div>
+      </article>
+
+    </div>
+
+    <!-- NUEVA SECCIÓN DE FEEDBACK/IDEAS -->
+    <section class="feedback-section reveal">
+      <div class="feedback-content">
+        <h2 class="feedback-title">¿TIENES UNA IDEA?</h2>
+        <p class="feedback-text">
+          Estamos en busca de nuevas ideas. Si tienes una sugerencia o crees que falta alguna herramienta, ayúdanos a construir el futuro del aprendizaje.
+        </p>
+        <a href="https://docs.google.com/forms/d/e/1FAIpQLSfjvg1d5tdra4uP8ZZLjqASKk7ZjAG00jOFDsFFEjeyb0-mrg/viewform?usp=header" target="_blank" class="btn-exe feedback-btn">
+          Enviar Opiniones o Ideas <i data-lucide="send" style="width:18px; margin-left:5px;"></i>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <div style="width: 6px; height: 6px; background: var(--accent); border-radius: 1px;"></div>
+      PORTAL IPTCE © 2026 | INFRAESTRUCTURA EDUCATIVA
+    </div>
+    <div style="font-family: 'Space Grotesk'; font-weight: 500; letter-spacing: 0.2em; font-size: 0.7rem; opacity: 0.6;">FLORES_ENGINEERING_DEV</div>
+  </footer>
+
+  <script>
+    lucide.createIcons();
+
+    // --- CONFETTI FADE SYSTEM ---
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    const colors = ['#00d2ff', '#3b82f6', '#ffffff', '#1e293b'];
+    let isFading = false, fadeOpacity = 1;
+
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize);
+    resize();
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height - canvas.height;
+        this.size = Math.random() * 5 + 2;
+        this.speed = Math.random() * 2.5 + 1.5;
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+      }
+      update() { this.y += this.speed; if (this.y > canvas.height) this.y = -20; }
+      draw() { 
+        ctx.globalAlpha = fadeOpacity;
+        ctx.fillStyle = this.color; 
+        ctx.fillRect(this.x, this.y, this.size, this.size); 
+      }
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (isFading) {
+        fadeOpacity -= 0.02; 
+        if (fadeOpacity <= 0) { fadeOpacity = 0; particles = []; }
+      }
+      particles.forEach(p => { p.update(); p.draw(); });
+      if (particles.length > 0) requestAnimationFrame(animateConfetti);
+      else { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1; }
+    }
+
+    function runConfetti() {
+      particles = []; isFading = false; fadeOpacity = 1;
+      for(let i=0; i<80; i++) particles.push(new Particle());
+      animateConfetti();
+      setTimeout(() => { isFading = true; }, 4000);
+    }
+
+    document.getElementById('confetti-trigger').addEventListener('click', runConfetti);
+
+    // --- TYPEWRITER ESTABLE ---
+    const phrases = [
+      "Aquí aprenderás a usar la tecnología……",
+      "Aquí aprenderás a descubrir tus habilidades……",
+      "Aquí aprenderás a organizar tus ideas……",
+      "Aquí aprenderás a mejorar tu enfoque……",
+      "Aquí aprenderás a superar tus límites……",
+      "Aquí aprenderás a dominar nuevos retos……"
+    ];
+    const typewriter = document.getElementById('typewriter');
+    let pIdx = 0, cIdx = 0, isDeleting = false;
+
+    function type() {
+      const current = phrases[pIdx];
+      typewriter.textContent = isDeleting ? current.substring(0, cIdx - 1) : current.substring(0, cIdx + 1);
+      cIdx = isDeleting ? cIdx - 1 : cIdx + 1;
+      let speed = isDeleting ? 30 : 50;
+      
+      if (!isDeleting && current.charAt(cIdx-1) === '…') speed = 500;
+      if (!isDeleting && cIdx === current.length) { isDeleting = true; speed = 3000; }
+      else if (isDeleting && cIdx === 0) { isDeleting = false; pIdx = (pIdx + 1) % phrases.length; speed = 800; }
+      setTimeout(type, speed);
+    }
+
+    // --- REVEAL CASCADA ---
+    const reveal = () => {
+      const reveals = document.querySelectorAll('.reveal');
+      const observer = new IntersectionObserver((entries) => {
+        const visibleOnes = entries.filter(e => e.isIntersecting);
+        visibleOnes.forEach((entry, index) => {
+          setTimeout(() => {
+            entry.target.classList.add('active');
+          }, index * 120);
+        });
+      }, { threshold: 0.1, rootMargin: "0px 0px -40px 0px" });
+      reveals.forEach(el => observer.observe(el));
+    };
+
+    // --- SPOTLIGHT ---
+    document.querySelectorAll('.card').forEach(card => {
+      card.addEventListener('mousemove', e => {
+        const rect = card.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+        card.style.setProperty('--mouse-x', `${x}%`);
+        card.style.setProperty('--mouse-y', `${y}%`);
+      });
+    });
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('header').classList.toggle('scrolled', window.scrollY > 40);
+    });
+
+    window.onload = () => {
+      setTimeout(runConfetti, 500);
+      type();
+      reveal();
+    };
+  </script>
+</body>
+</html> 

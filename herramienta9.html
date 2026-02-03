@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CONTA PRO - Centro de Entrenamiento</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700;800&display=swap');
+        
+        :root {
+            /* Celeste normal sólido */
+            --celeste: #00f2ff;
+            --black: #000000;
+        }
+
+        body {
+            background-color: var(--black);
+            color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Paneles con efecto cristal sutil */
+        .glass-panel {
+            background: rgba(15, 15, 18, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .glass-panel:hover {
+            border-color: var(--celeste);
+            box-shadow: 0 0 40px rgba(0, 242, 255, 0.15);
+            transform: translateY(-8px);
+        }
+
+        .text-celeste {
+            color: var(--celeste);
+        }
+
+        .text-celeste-glow {
+            color: var(--celeste);
+            text-shadow: 0 0 15px rgba(0, 242, 255, 0.4);
+        }
+
+        /* Botón con color sólido */
+        .btn-action {
+            background-color: var(--celeste);
+            color: #000;
+            font-weight: 800;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .btn-action:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(0, 242, 255, 0.4);
+            filter: brightness(1.1);
+        }
+
+        /* Cursor de Máquina de Escribir */
+        .typewriter-cursor::after {
+            content: "|";
+            animation: blink 1s infinite;
+            color: var(--celeste);
+            margin-left: 4px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Animaciones */
+        .fade-up {
+            animation: fadeUp 0.8s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="relative z-10 container mx-auto px-5 md:px-10 lg:px-20">
+        <!-- Navegación -->
+        <nav class="flex justify-between items-center py-8 fade-up">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-[#00f2ff] rounded-lg flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <span class="text-black font-black text-xl">C</span>
+                </div>
+                <h2 class="text-xl font-bold tracking-tighter uppercase">CONTA<span class="text-celeste">PRO</span></h2>
+            </div>
+            
+            <div class="flex items-center space-x-6">
+                <a href="index.html" class="flex items-center space-x-2 bg-white/5 border border-white/10 px-5 py-2.5 rounded-full text-sm font-bold hover:bg-white/10 hover:border-[#00f2ff]/50 transition-all group">
+                    <svg class="w-4 h-4 text-gray-400 group-hover:text-celeste transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    <span>VOLVER</span>
+                </a>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <header class="py-16 text-center max-w-4xl mx-auto fade-up">
+            <div class="inline-block px-4 py-1 rounded-full border border-[#00f2ff]/30 bg-[#00f2ff]/5 text-celeste text-[10px] font-black uppercase tracking-[0.2em] mb-6">
+                Aprendizaje Adaptativo e Interactivo
+            </div>
+            <h1 class="text-5xl md:text-7xl font-black mb-6 tracking-tighter">
+                Aprende Contabilidad <br> 
+                <span id="typewriter" class="text-celeste text-celeste-glow typewriter-cursor"></span>
+            </h1>
+            <p class="text-gray-400 text-lg md:text-xl leading-relaxed mb-10 font-light">
+                Descubre una forma fácil y sencilla de dominar más de <span class="text-white font-bold">80 cuentas</span> contables, su clasificación y naturaleza.
+            </p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <a href="#modulos" class="btn-action px-10 py-4 rounded-full text-sm uppercase tracking-widest">Empezar Entrenamiento</a>
+                <!-- <a href="#" class="px-10 py-4 rounded-full border border-white/10 hover:bg-white/5 transition-all text-sm uppercase tracking-widest text-gray-300">Ver Tutorial</a> -->
+            </div>
+        </header>
+
+        <!-- Stats Rápidos -->
+        <section class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-24 fade-up">
+            <div class="glass-panel p-6 rounded-3xl text-center">
+                <div class="text-3xl font-black text-celeste mb-1">
+                    <span class="counter" data-target="80">0</span>+
+                </div>
+                <div class="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Cuentas</div>
+            </div>
+            <div class="glass-panel p-6 rounded-3xl text-center">
+                <div class="text-3xl font-black text-celeste mb-1">
+                    <span class="counter" data-target="8">0</span>
+                </div>
+                <div class="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Niveles</div>
+            </div>
+            <div class="glass-panel p-6 rounded-3xl text-center">
+                <div class="text-3xl font-black text-celeste mb-1">PRO</div>
+                <div class="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Metodología</div>
+            </div>
+            <div class="glass-panel p-6 rounded-3xl text-center">
+                <div class="text-3xl font-black text-celeste mb-1">100%</div>
+                <div class="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Práctico</div>
+            </div>
+        </section>
+
+        <!-- Panel de Juegos -->
+        <section id="modulos" class="pb-20">
+            <div class="flex justify-between items-end mb-12 fade-up">
+                <div class="text-left">
+                    <h2 class="text-3xl font-bold italic tracking-tighter uppercase">ENTRENAMIENTO <span class="text-celeste">DISPONIBLE</span></h2>
+                    <p class="text-gray-500 text-sm">Completa los 8 niveles para dominar la contabilidad.</p>
+                </div>
+                <div class="hidden md:block h-[1px] flex-1 bg-white/5 mx-10 mb-2"></div>
+            </div>
+
+            <!-- Contenedor centrado para el único juego -->
+            <div class="max-w-2xl mx-auto">
+                <!-- Juego 1 -->
+                <div class="glass-panel p-10 rounded-[40px] flex flex-col justify-between fade-up relative overflow-hidden group">
+                    <!-- Decoración de fondo sutil -->
+                    <div class="absolute top-0 right-0 w-64 h-64 bg-cyan-500/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:bg-cyan-500/10 transition-all duration-500"></div>
+                    
+                    <div>
+                        <div class="flex justify-between items-start mb-8">
+                            <div class="w-16 h-16 bg-[#00f2ff]/10 text-celeste rounded-2xl flex items-center justify-center border border-[#00f2ff]/20">
+                                <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                            </div>
+                            <span class="text-[10px] font-black uppercase tracking-widest bg-[#00f2ff]/10 text-celeste px-4 py-2 rounded-full border border-[#00f2ff]/20">8 Niveles</span>
+                        </div>
+                        <h3 class="text-3xl font-black mb-4 italic">MASTER EN CUENTAS</h3>
+                        <div class="space-y-2 mb-8 text-gray-400 text-sm">
+                            <p class="flex items-center gap-2">
+                                <span class="w-1.5 h-1.5 bg-celeste rounded-full block" style="background-color: var(--celeste);"></span>
+                                Aprende más de 80 cuentas contables.
+                            </p>
+                            <p class="flex items-center gap-2">
+                                <span class="w-1.5 h-1.5 bg-celeste rounded-full block" style="background-color: var(--celeste);"></span>
+                                Domina su Clasificación y Naturaleza.
+                            </p>
+                            <p class="flex items-center gap-2">
+                                <span class="w-1.5 h-1.5 bg-celeste rounded-full block" style="background-color: var(--celeste);"></span>
+                                Sistema de progreso y práctica integrado.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <a href="Juego1.html" class="btn-action w-full py-5 rounded-2xl text-center text-sm font-bold tracking-widest uppercase hover:scale-[1.02] transition-transform">INGRESAR AL ENTRENAMIENTO</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección Próximamente -->
+        <section class="py-12 text-center fade-up relative">
+            <div class="absolute left-1/2 top-0 -translate-x-1/2 w-24 h-1 bg-gradient-to-r from-transparent via-[#00f2ff]/30 to-transparent"></div>
+            <h4 class="text-lg font-bold text-gray-300 mb-2 uppercase tracking-widest">Actualizaciones en camino</h4>
+            <p class="text-gray-500 text-sm max-w-lg mx-auto">
+                Estamos trabajando en nuevos módulos, juegos y herramientas avanzadas para tu formación contable. 
+                <span class="text-celeste block mt-2 font-semibold">¡Próximamente más contenido!</span>
+            </p>
+        </section>
+
+        <!-- Footer -->
+        <footer class="py-12 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6 fade-up">
+            <div class="text-gray-500 text-[10px] font-bold tracking-[0.3em] uppercase">
+                CONTA PRO © 2026 • Learning Experience | Flores y Jacobo
+            </div>
+            <div class="flex space-x-8 text-[10px] font-black tracking-widest text-gray-400 uppercase">
+                <a href="#" class="hover:text-celeste transition-colors">Privacidad</a>
+                <a href="#" class="hover:text-celeste transition-colors">Soporte</a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // --- MÁQUINA DE ESCRIBIR ---
+        const typewriterElement = document.getElementById('typewriter');
+        const phrases = ["Paso a Paso", "Efectivo", "Sin Estrés", "Como un Pro"];
+        let phraseIndex = 0;
+        let charIndex = 0;
+        let isDeleting = false;
+        let typeSpeed = 150;
+
+        function type() {
+            const currentPhrase = phrases[phraseIndex];
+            
+            if (isDeleting) {
+                typewriterElement.textContent = currentPhrase.substring(0, charIndex - 1);
+                charIndex--;
+                typeSpeed = 80;
+            } else {
+                typewriterElement.textContent = currentPhrase.substring(0, charIndex + 1);
+                charIndex++;
+                typeSpeed = 150;
+            }
+
+            if (!isDeleting && charIndex === currentPhrase.length) {
+                isDeleting = true;
+                typeSpeed = 2000;
+            } else if (isDeleting && charIndex === 0) {
+                isDeleting = false;
+                phraseIndex = (phraseIndex + 1) % phrases.length;
+                typeSpeed = 500;
+            }
+
+            setTimeout(type, typeSpeed);
+        }
+
+        // --- CONTADORES ANIMADOS ---
+        function animateCounters() {
+            const counters = document.querySelectorAll('.counter');
+            counters.forEach(counter => {
+                const target = +counter.getAttribute('data-target');
+                const duration = 2000;
+                const increment = target / (duration / 16);
+
+                const updateCount = () => {
+                    const count = +counter.innerText;
+                    if (count < target) {
+                        counter.innerText = Math.ceil(count + increment);
+                        setTimeout(updateCount, 16);
+                    } else {
+                        counter.innerText = target;
+                    }
+                };
+                updateCount();
+            });
+        }
+
+        window.addEventListener('load', () => {
+            type();
+            animateCounters();
+            
+            const reveals = document.querySelectorAll('.fade-up');
+            reveals.forEach((el, i) => {
+                setTimeout(() => {
+                    el.style.opacity = "1";
+                    el.style.transform = "translateY(0)";
+                }, i * 150);
+            });
+        });
+    </script>
+</body>
+</html>
